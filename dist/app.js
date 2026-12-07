@@ -19,10 +19,10 @@ function buildWhatsAppURL(type, data, config) {
 const menu = document.querySelector('.menu-toggle');
 const nav = document.querySelector('#main-nav');
 function closeMenu() { nav.classList.remove('open'); menu.setAttribute('aria-expanded','false'); menu.setAttribute('aria-label','Open navigation'); }
-menu.addEventListener('click', () => { const open=nav.classList.toggle('open'); menu.setAttribute('aria-expanded',String(open)); menu.setAttribute('aria-label',open ? 'Close navigation' : 'Open navigation'); });
-nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',closeMenu));
-document.addEventListener('click',event=>{if(!nav.contains(event.target)&&!menu.contains(event.target)) closeMenu();});
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&menu.getAttribute('aria-expanded')==='true'){closeMenu();menu.focus();}});
+menu?.addEventListener('click', () => { const open=nav.classList.toggle('open'); menu.setAttribute('aria-expanded',String(open)); menu.setAttribute('aria-label',open ? 'Close navigation' : 'Open navigation'); });
+nav?.querySelectorAll('a').forEach(a=>a.addEventListener('click',closeMenu));
+document.addEventListener('click',event=>{if(menu&&nav&&!nav.contains(event.target)&&!menu.contains(event.target)) closeMenu();});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&menu?.getAttribute('aria-expanded')==='true'){closeMenu();menu.focus();}});
 const query = new URLSearchParams(window.location.search);
 document.querySelectorAll('[data-contact-form]').forEach(form=>{
   ['model','issue','interest'].forEach(key=>{const field=form.elements.namedItem(key);const value=query.get(key);if(field&&value){if(field.tagName!=='SELECT'||[...field.options].some(option=>option.value===value))field.value=value.slice(0,150);}});

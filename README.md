@@ -85,3 +85,11 @@ Connect `git-snehag/sraquafilters` in Cloudflare Workers & Pages → Create appl
 - Plan: Free; no Functions, database, or paid services required
 
 After the first successful deployment, add `sraquafilters.com` in the Pages project's Custom domains tab and follow Cloudflare's DNS setup. The earlier ChatGPT Sites A and TXT records are not the Pages hosting configuration. Domain renewal remains a separate charge. Account connection and domain activation are pending; this repository preparation does not create a Cloudflare project.
+
+## Cloudflare Workers static deployment and security
+
+The Workers setup screen is also supported through `wrangler.jsonc`. Use the same Python build command, deploy command `npx wrangler deploy`, and repository root `/`. Disable preview builds if unused; no environment variables are needed. The public shop must not require Cloudflare Access sign-in. Static files are served without a Worker script.
+
+`dist/_headers` restricts scripts and styles to this origin, blocks framing, plugins and browser network API connections, prevents MIME sniffing, restricts device permissions, and enables HSTS for this hostname only. External WhatsApp and map links remain available. The forms compose messages in the browser; there is no form submission endpoint or customer database.
+
+After deployment, verify these response headers over HTTPS. Add the custom domain in Workers Settings → Domains & Routes. Account-level security, certificate activation and DNS require Cloudflare dashboard access and are not verified by repository checks. Enable two-factor authentication on Cloudflare and GitHub. Never commit API tokens.
