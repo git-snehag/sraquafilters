@@ -818,7 +818,7 @@ def build_home():
           '<p class="small-note">Ask us for the current price, filtration specifications, warranty, and installation details for your chosen model.</p></div></section>'
         + f'<section class="section"><div class="wrap">{section_head("Service, repair and advice", "సర్వీస్, రిపేర్ & సలహా", sub="Already own a purifier? From a filter change to a leak or low water flow, tell us what needs attention.")}'
           f'<div class="cross-grid three">{"".join(cross(*link) for link in HOME_SERVICES)}</div></div></section>'
-        + f'<section class="section band-white"><div class="wrap">{section_head("A real shop you can visit", SHOP["name_te"])}'
+        + f'<section class="section band-white"><div class="wrap">{section_head("Our shop in Avancha", "అవంచలోని మా షాప్")}'
           '<div class="shop-grid"><div class="photos">'
           '<figure><img src="/assets/showroom-selection-600.webp" width="600" height="800" loading="lazy" decoding="async" '
           'alt="Water purifiers on display on the shelves of the SR Aqua shop"><figcaption>Purifiers on display at the shop</figcaption></figure>'
@@ -904,7 +904,7 @@ def build_product(model):
 
 def build_about():
     trail = [('Home', '/'), ('About us', url('about'))]
-    content = page_top('A local shop you can call or visit.',
+    content = page_top('About SR Aqua Water Purifiers.',
                        'We sell water purifiers and kitchen chimneys. We also help with filter changes and repairs in Avancha, Thimmajipet, Nagarkurnool.',
                        crumbs=trail) + (
         '<section class="section"><div class="wrap about-grid"><div class="about-logo">'
