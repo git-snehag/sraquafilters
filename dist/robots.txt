@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://rr-filters-hyderabad.calmpearl17.chatgpt.site/sitemap.xml
