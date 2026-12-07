@@ -1,7 +1,23 @@
+# Response headers for Cloudflare static assets. One rule per path pattern sets
+# Cache-Control, so values are never combined. Verify after each deploy with
+#   curl -sI https://sraquafilters.com/
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; upgrade-insecure-requests
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin
   Strict-Transport-Security: max-age=31536000
+
+# Images keep a versioned file name; add a new name instead of overwriting one.
+/assets/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+# Pages load these with ?v=<content hash>, so a changed file always gets a new URL.
+/style.css
+  Cache-Control: public, max-age=31536000, immutable
+/app.js
+  Cache-Control: public, max-age=31536000, immutable
+/config.js
+  Cache-Control: public, max-age=31536000, immutable

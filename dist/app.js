@@ -1,4 +1,7 @@
 'use strict';
+// SR Aqua Water Purifiers: enquiry forms that prepare a WhatsApp message, catalogue
+// search, product photo viewer and the offline page for the installed web app.
+
 function buildWhatsAppMessage(type, data = {}) {
   const service = type === 'repair';
   const chimney = /chimney/i.test(data.interest || '');
@@ -6,47 +9,122 @@ function buildWhatsAppMessage(type, data = {}) {
   const lines = [te
     ? (service ? 'నమస్కారం SR Aqua Water Purifiers! నాకు సర్వీస్ లేదా రిపేర్ కావాలి.' : chimney ? 'నమస్కారం SR Aqua Water Purifiers! కిచెన్ చిమ్నీ గురించి వివరాలు కావాలి.' : 'నమస్కారం SR Aqua Water Purifiers! కొత్త వాటర్ ప్యూరిఫైయర్ గురించి వివరాలు కావాలి.')
     : (service ? 'Hello SR Aqua Water Purifiers! I would like to request service.' : chimney ? 'Hello SR Aqua Water Purifiers! I am interested in a kitchen chimney.' : 'Hello SR Aqua Water Purifiers! I am interested in a water purifier.')];
-  const fields = [['name',te ? 'పేరు' : 'Name'],['locality',te ? 'గ్రామం / ప్రాంతం' : 'Locality'],['interest',te ? 'కావలసినది' : 'Interested in'],['issue',te ? 'సమస్య / సర్వీస్' : 'Service required'],['model',te ? 'బ్రాండ్ / మోడల్' : 'Brand / model'],['details',te ? 'వివరాలు' : 'Details']];
-  fields.forEach(([key,label]) => { const value = data[key]?.trim(); if(value) lines.push(`${label}: ${value}`); });
-  lines.push(te ? (service ? 'సర్వీస్ అందుబాటు మరియు ఛార్జీలు తెలియజేయండి.' : 'ధర, మోడల్ వివరాలు, అందుబాటు మరియు ఇన్‌స్టాలేషన్ వివరాలు తెలియజేయండి.') : (service ? 'Please share service availability and charges.' : 'Please share the price, specifications, availability, and installation details.'));
+  const fields = [
+    ['name', te ? 'పేరు' : 'Name'],
+    ['locality', te ? 'గ్రామం / ప్రాంతం' : 'Locality'],
+    ['interest', te ? 'కావలసినది' : 'Interested in'],
+    ['issue', te ? 'సమస్య / సర్వీస్' : 'Service required'],
+    ['model', te ? 'బ్రాండ్ / మోడల్' : 'Brand / model'],
+    ['details', te ? 'వివరాలు' : 'Details'],
+  ];
+  fields.forEach(([key, label]) => {
+    // Choices from a list are sent in Telugu when the customer picks Telugu.
+    const value = String((te && data[key + '_te']) || data[key] || '').trim();
+    if (value) lines.push(`${label}: ${value}`);
+  });
+  lines.push(te
+    ? (service ? 'సర్వీస్ అందుబాటు మరియు ఛార్జీలు తెలియజేయండి.' : 'ధర, మోడల్ వివరాలు, అందుబాటు మరియు ఇన్‌స్టాలేషన్ వివరాలు తెలియజేయండి.')
+    : (service ? 'Please share service availability and charges.' : 'Please share the price, specifications, availability, and installation details.'));
   return lines.join('\n');
 }
+
 function buildWhatsAppURL(type, data, config) {
-  const number = String((type === 'repair' ? config.repairNumber || config.enquiryNumber : config.enquiryNumber) || '').replace(/\D/g,'');
-  if(!/^[1-9]\d{7,14}$/.test(number)) return null;
-  return `https://wa.me/${number}?text=${encodeURIComponent(buildWhatsAppMessage(type,data))}`;
+  const number = String((type === 'repair' ? config.repairNumber || config.enquiryNumber : config.enquiryNumber) || '').replace(/\D/g, '');
+  if (!/^[1-9]\d{7,14}$/.test(number)) return null;
+  return `https://wa.me/${number}?text=${encodeURIComponent(buildWhatsAppMessage(type, data))}`;
 }
-const menu = document.querySelector('.menu-toggle');
-const nav = document.querySelector('#main-nav');
-function closeMenu() { nav.classList.remove('open'); menu.setAttribute('aria-expanded','false'); menu.setAttribute('aria-label','Open navigation'); }
-menu?.addEventListener('click', () => { const open=nav.classList.toggle('open'); menu.setAttribute('aria-expanded',String(open)); menu.setAttribute('aria-label',open ? 'Close navigation' : 'Open navigation'); });
-nav?.querySelectorAll('a').forEach(a=>a.addEventListener('click',closeMenu));
-document.addEventListener('click',event=>{if(menu&&nav&&!nav.contains(event.target)&&!menu.contains(event.target)) closeMenu();});
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&menu?.getAttribute('aria-expanded')==='true'){closeMenu();menu.focus();}});
+
 const query = new URLSearchParams(window.location.search);
-document.querySelectorAll('[data-contact-form]').forEach(form=>{
-  ['model','issue','interest'].forEach(key=>{const field=form.elements.namedItem(key);const value=query.get(key);if(field&&value){if(field.tagName!=='SELECT'||[...field.options].some(option=>option.value===value))field.value=value.slice(0,150);}});
-  form.addEventListener('submit',event=>{
+
+document.querySelectorAll('[data-contact-form]').forEach((form) => {
+  // Prefill from links such as /service?issue=Filter%20replacement or ?model=Dolphin.
+  ['model', 'issue', 'interest'].forEach((key) => {
+    const field = form.elements.namedItem(key);
+    const value = query.get(key);
+    if (!field || !value) return;
+    if (field.tagName !== 'SELECT' || [...field.options].some((option) => option.value === value)) {
+      field.value = value.slice(0, 150);
+    }
+  });
+
+  // Older iPhone Safari versions do not report which submit button was pressed,
+  // so remember it on click as well.
+  let language = 'en';
+  form.querySelectorAll('button[type="submit"]').forEach((button) => {
+    button.addEventListener('click', () => { language = button.value === 'te' ? 'te' : 'en'; });
+  });
+
+  form.addEventListener('submit', (event) => {
     event.preventDefault();
-    const data=Object.fromEntries(new FormData(form));data.language=event.submitter?.value==='te'?'te':'en';
-    const url=buildWhatsAppURL(form.dataset.contactForm,data,window.SR_FILTERS_CONFIG||{});
-    if(!url){form.querySelector('.form-status').textContent='WhatsApp is unavailable. Please call 93978 86776.';return;}
-    window.location.assign(url);
+    const pressed = event.submitter && event.submitter.value;
+    const data = Object.fromEntries(new FormData(form));
+    data.language = (pressed || language) === 'te' ? 'te' : 'en';
+    form.querySelectorAll('select').forEach((select) => {
+      const option = select.options[select.selectedIndex];
+      if (option && option.dataset.te) data[select.name + '_te'] = option.dataset.te;
+    });
+    const url = buildWhatsAppURL(form.dataset.contactForm, data, window.SR_FILTERS_CONFIG || {});
+    if (!url) {
+      form.querySelector('.form-status').textContent = 'WhatsApp is unavailable. Please call 93978 86776. / వాట్సాప్ అందుబాటులో లేదు. దయచేసి 93978 86776 కి కాల్ చేయండి.';
+      return;
+    }
+    window.location.href = url;
   });
 });
-const search=document.querySelector('#product-search');
-if(search){
- const cards=[...document.querySelectorAll('[data-product]')];
- search.addEventListener('input',()=>{const term=search.value.trim().toLowerCase();let count=0;cards.forEach(card=>{card.hidden=!card.dataset.product.includes(term);if(!card.hidden)count++;});document.querySelector('#product-count').textContent=count;document.querySelector('#no-results').hidden=count!==0;});
+
+const search = document.querySelector('#product-search');
+if (search) {
+  const cards = [...document.querySelectorAll('[data-product]')];
+  search.addEventListener('input', () => {
+    const term = search.value.trim().toLowerCase();
+    let count = 0;
+    cards.forEach((card) => {
+      card.hidden = !card.dataset.product.includes(term);
+      if (!card.hidden) count++;
+    });
+    document.querySelector('#product-count').textContent = count;
+    document.querySelector('#no-results').hidden = count !== 0;
+  });
 }
-const dialog=document.querySelector('.photo-dialog');
-if(dialog){
- let trigger;
- document.querySelectorAll('[data-photo]').forEach(button=>button.addEventListener('click',()=>{trigger=button;const img=dialog.querySelector('img');img.src=button.dataset.photo;img.alt=button.dataset.title+' water purifier';dialog.showModal();}));
- dialog.querySelector('.dialog-close').addEventListener('click',()=>dialog.close());
- dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();}});
- dialog.addEventListener('close',()=>trigger?.focus());
+
+const dialog = document.querySelector('.photo-dialog');
+if (dialog) {
+  let trigger;
+  document.querySelectorAll('[data-photo]').forEach((button) => button.addEventListener('click', () => {
+    if (typeof dialog.showModal !== 'function') { // very old browsers: just open the photo
+      window.location.href = button.dataset.photo;
+      return;
+    }
+    trigger = button;
+    const img = dialog.querySelector('img');
+    img.src = button.dataset.photo;
+    img.alt = button.dataset.title + ' water purifier';
+    dialog.showModal();
+  }));
+  dialog.querySelector('.dialog-close').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', (event) => {
+    if (event.target !== dialog) return;
+    const r = dialog.getBoundingClientRect();
+    if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close();
+  });
+  dialog.addEventListener('close', () => trigger && trigger.focus());
 }
-document.querySelector('#year').textContent=new Date().getFullYear();
-document.addEventListener('focusin',event=>{document.body.classList.toggle('contact-editing',!!event.target.closest('input,select,textarea'));});
-document.addEventListener('focusout',()=>requestAnimationFrame(()=>document.body.classList.toggle('contact-editing',!!document.activeElement?.closest('input,select,textarea'))));
+
+const year = document.querySelector('#year');
+if (year) year.textContent = new Date().getFullYear();
+
+// Hide the fixed Call/WhatsApp bar while the phone keyboard is open for a form field.
+document.addEventListener('focusin', (event) => {
+  document.body.classList.toggle('contact-editing', !!event.target.closest('input,select,textarea'));
+});
+document.addEventListener('focusout', () => requestAnimationFrame(() => {
+  const active = document.activeElement;
+  document.body.classList.toggle('contact-editing', !!(active && active.closest && active.closest('input,select,textarea')));
+}));
+
+// Offline page for the installed web app (Android "Install app", iPhone "Add to Home Screen").
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}

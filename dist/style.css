@@ -93,13 +93,20 @@ a:hover {
 }
 .container {
   width: min(1200px, calc(100% - 80px));
+  width: min(
+    1200px,
+    calc(
+      100% - 2 *
+        max(40px, env(safe-area-inset-left), env(safe-area-inset-right))
+    )
+  );
   margin-inline: auto;
 }
 .section {
   padding-block: 88px;
 }
 .eyebrow {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.16em;
   color: var(--green);
@@ -154,7 +161,7 @@ a:hover {
   text-decoration-color: #a9b5a9;
 }
 .small-note {
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.6;
   color: var(--muted);
 }
@@ -172,7 +179,7 @@ a:hover {
 .topbar {
   background: var(--green);
   color: #fff;
-  font-size: 11px;
+  font-size: 13px;
   letter-spacing: 0.03em;
 }
 .topbar .container {
@@ -256,9 +263,6 @@ header {
   padding: 10px 14px;
   border-radius: 4px;
 }
-.menu-toggle {
-  display: none;
-}
 .hero {
   background: var(--cream);
   overflow: hidden;
@@ -289,7 +293,7 @@ header {
   margin-top: 25px;
 }
 .hero-te {
-  font-size: 13px;
+  font-size: 15px;
   margin-top: 13px;
   color: #58705c;
 }
@@ -301,18 +305,12 @@ header {
   display: flex;
   gap: 9px;
   align-items: center;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
 }
 .hero-contact a {
   color: var(--green);
   font-weight: 700;
-}
-.status-dot {
-  height: 7px;
-  width: 7px;
-  background: #779869;
-  border-radius: 50%;
 }
 .hero-stage {
   position: relative;
@@ -325,7 +323,7 @@ header {
   position: absolute;
   top: 0;
   left: 10px;
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.19em;
   color: #768173;
 }
@@ -366,7 +364,7 @@ header {
 }
 .hero-caption small {
   display: block;
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.14em;
   color: #74816d;
   margin-bottom: 6px;
@@ -394,13 +392,13 @@ header {
   gap: 20px;
 }
 .benefit-strip span {
-  font-size: 13px;
+  font-size: 14px;
   display: flex;
   gap: 14px;
   align-items: center;
 }
 .benefit-strip b {
-  font-size: 10px;
+  font-size: 12px;
   color: #789078;
   letter-spacing: 0.1em;
 }
@@ -456,7 +454,7 @@ header {
   padding: 20px 0 5px;
 }
 .product-category {
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.1em;
   margin-bottom: 9px;
 }
@@ -471,16 +469,16 @@ header {
   margin-top: 15px;
   padding-top: 14px;
   border-top: 1px solid var(--line);
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
 }
 .card-bottom .text-link {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--green);
   text-decoration: none;
 }
 .section-note {
-  font-size: 13px;
+  font-size: 14px;
   margin-top: 28px;
 }
 .service-feature {
@@ -531,12 +529,12 @@ header {
 }
 .service-rows small {
   display: block;
-  font-size: 12px;
+  font-size: 13px;
   color: #b9cbbf;
   margin-top: 5px;
 }
 .service-icon {
-  font-size: 11px;
+  font-size: 12px;
   color: #b5c5a9;
   border: 1px solid #547264;
   width: 40px;
@@ -573,7 +571,7 @@ header {
   letter-spacing: -0.03em;
 }
 .steps p {
-  font-size: 13px;
+  font-size: 14px;
   margin-top: 12px;
 }
 .visit-band {
@@ -646,18 +644,18 @@ footer {
   padding-bottom: 44px;
 }
 .footer-grid h2 {
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0.04em;
   font-weight: 700;
   margin-bottom: 17px;
 }
 .footer-grid p {
-  font-size: 13px;
+  font-size: 14px;
   margin-top: 18px;
 }
 .footer-grid > div > a:not(.brand) {
   display: block;
-  font-size: 13px;
+  font-size: 15px;
   margin-top: 10px;
 }
 .footer-bottom {
@@ -667,7 +665,7 @@ footer {
   gap: 20px;
   padding-block: 22px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 .mobile-contact {
   display: none;
@@ -697,7 +695,7 @@ footer {
   gap: 25px;
 }
 .catalogue-toolbar p {
-  font-size: 13px;
+  font-size: 14px;
 }
 .search-label {
   width: 320px;
@@ -714,7 +712,7 @@ textarea {
   background: #fff;
   color: var(--ink);
   padding: 12px 13px;
-  font-size: 14px;
+  font-size: 16px;
   min-width: 0;
 }
 input {
@@ -753,8 +751,9 @@ textarea {
   font-size: 14px;
 }
 .breadcrumb {
-  font-size: 11px;
+  font-size: 13px;
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: 10px;
   padding-block: 25px;
@@ -793,7 +792,7 @@ textarea {
 }
 .photo-open span {
   display: block;
-  font-size: 11px;
+  font-size: 13px;
   padding: 10px;
 }
 .detail-copy {
@@ -811,7 +810,7 @@ textarea {
   border: 1px solid var(--line);
   padding: 5px 12px;
   border-radius: 30px;
-  font-size: 11px;
+  font-size: 12px;
   margin-top: 20px;
 }
 .price-box {
@@ -823,7 +822,7 @@ textarea {
   font-size: 20px;
 }
 .price-box p {
-  font-size: 13px;
+  font-size: 14px;
   margin-top: 5px;
 }
 .detail-copy .actions {
@@ -913,7 +912,7 @@ textarea {
   font-size: 28px;
 }
 .enquiry-form > p {
-  font-size: 13px;
+  font-size: 14px;
   margin-top: 10px;
   margin-bottom: 25px;
 }
@@ -924,39 +923,47 @@ textarea {
 }
 .enquiry-form label {
   display: block;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   margin-bottom: 18px;
 }
-.enquiry-form label span {
+.enquiry-form .label-text {
+  display: block;
+}
+.enquiry-form .optional {
   font-weight: 400;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
+}
+.enquiry-form .label-te {
+  display: block;
+  margin-top: 2px;
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 14px;
 }
 .enquiry-form input,
 .enquiry-form select,
 .enquiry-form textarea {
   display: block;
   margin-top: 8px;
+  font-weight: 400;
 }
 .enquiry-form .button {
   width: 100%;
   justify-content: space-between;
 }
-.telugu-button {
-  display: block;
-  background: transparent;
-  color: var(--green);
-  margin: 16px auto 0;
-  padding: 10px;
-  text-decoration: underline;
-  text-underline-offset: 5px;
-  font-size: 13px;
+.form-actions {
+  display: grid;
+  gap: 12px;
+}
+.enquiry-form .telugu-button {
+  font-size: 15px;
 }
 .form-note {
   display: block;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   margin-top: 18px;
   line-height: 1.7;
 }
@@ -985,7 +992,7 @@ textarea {
   position: absolute;
   left: 0;
   top: 0;
-  font-size: 11px;
+  font-size: 12px;
   border: 1px solid var(--line);
   border-radius: 50%;
   width: 29px;
@@ -1006,7 +1013,7 @@ textarea {
   padding: 25px;
 }
 .call-card span {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
 }
 .call-card a {
@@ -1016,7 +1023,7 @@ textarea {
   margin-top: 8px;
 }
 .call-card p {
-  font-size: 12px;
+  font-size: 14px;
   margin-top: 12px;
 }
 .shop-details h2 {
@@ -1030,7 +1037,7 @@ textarea {
   margin: 28px 0;
 }
 .shop-details dt {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.11em;
@@ -1042,13 +1049,13 @@ textarea {
   font-size: 16px;
 }
 .shop-details dd p {
-  font-size: 13px;
+  font-size: 15px;
   margin-top: 8px;
 }
 .area-map {
   display: block;
   margin: 22px 0 8px;
-  font-size: 12px;
+  font-size: 15px;
 }
 .shop-details .small-note {
   display: block;
@@ -1073,7 +1080,7 @@ textarea {
   margin-top: 25px;
 }
 .about-mark p {
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.16em;
   margin-top: 12px;
 }
@@ -1091,7 +1098,7 @@ textarea {
   border-top: 1px solid var(--line);
 }
 .owner small {
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.14em;
   color: var(--muted);
 }
@@ -1100,7 +1107,7 @@ textarea {
   margin-top: 10px;
 }
 .owner p {
-  font-size: 13px;
+  font-size: 15px;
   margin-top: 10px;
 }
 .about-services {
@@ -1124,7 +1131,7 @@ textarea {
   margin: 15px 0;
 }
 .about-services b {
-  font-size: 12px;
+  font-size: 13px;
 }
 .chimney-grid {
   display: grid;
@@ -1184,6 +1191,10 @@ textarea {
 @media (max-width: 1100px) {
   .container {
     width: calc(100% - 48px);
+    width: calc(
+      100% - 2 *
+        max(24px, env(safe-area-inset-left), env(safe-area-inset-right))
+    );
   }
   .header-inner {
     gap: 20px;
@@ -1239,10 +1250,14 @@ textarea {
   }
   .container {
     width: calc(100% - 36px);
+    width: calc(
+      100% - 2 *
+        max(18px, env(safe-area-inset-left), env(safe-area-inset-right))
+    );
   }
   .topbar .container {
     min-height: 30px;
-    font-size: 9px;
+    font-size: 12px;
   }
   .topbar .container > span {
     max-width: 70%;
@@ -1258,45 +1273,6 @@ textarea {
     width: 30px;
     height: 36px;
   }
-  .header-inner nav {
-    display: none;
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 72px;
-    background: #fff;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
-    margin: 0;
-    padding: 8px 24px 20px;
-    border-bottom: 1px solid var(--line);
-    box-shadow: 0 15px 20px #12332112;
-    max-height: calc(100dvh - 80px);
-    overflow: auto;
-  }
-  .header-inner nav.open {
-    display: flex;
-  }
-  .header-inner nav a {
-    padding: 14px 0;
-    font-size: 15px;
-  }
-  .header-inner nav a[aria-current="page"]:after {
-    display: none;
-  }
-  .menu-toggle {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    padding: 12px;
-    background: transparent;
-  }
-  .menu-toggle span {
-    width: 22px;
-    height: 2px;
-    background: var(--green);
-  }
   .hero-grid {
     grid-template-columns: 1fr;
     gap: 0;
@@ -1306,7 +1282,7 @@ textarea {
     padding: 42px 0 15px;
   }
   .hero .eyebrow {
-    font-size: 10px;
+    font-size: 12px;
     margin-bottom: 18px;
   }
   .hero h1 {
@@ -1319,7 +1295,7 @@ textarea {
     margin-top: 20px;
   }
   .hero-te {
-    font-size: 12px;
+    font-size: 15px;
   }
   .hero .actions {
     margin-top: 23px;
@@ -1327,13 +1303,13 @@ textarea {
   }
   .button {
     padding: 13px 17px;
-    font-size: 12px;
+    font-size: 14px;
     gap: 15px;
     min-height: 48px;
   }
   .hero-contact {
     margin-top: 20px;
-    font-size: 11px;
+    font-size: 14px;
   }
   .hero-stage {
     height: 410px;
@@ -1345,7 +1321,7 @@ textarea {
   .stage-label {
     left: 0;
     top: 10px;
-    font-size: 8px;
+    font-size: 11px;
   }
   .hero-orbit {
     width: 290px;
@@ -1362,7 +1338,7 @@ textarea {
     padding-top: 12px;
   }
   .hero-caption small {
-    font-size: 8px;
+    font-size: 11px;
     margin-bottom: 3px;
   }
   .hero-caption strong {
@@ -1378,7 +1354,7 @@ textarea {
     padding-block: 20px;
   }
   .benefit-strip span {
-    font-size: 12px;
+    font-size: 14px;
   }
   .section {
     padding-block: 52px;
@@ -1391,12 +1367,12 @@ textarea {
     font-size: 28px;
   }
   .section-heading .text-link {
-    font-size: 11px;
+    font-size: 13px;
     flex: none;
     margin-top: 7px;
   }
   .section-heading .eyebrow {
-    font-size: 9px;
+    font-size: 12px;
   }
   .product-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1413,7 +1389,7 @@ textarea {
     padding: 14px;
   }
   .product-category {
-    font-size: 8px;
+    font-size: 11px;
     line-height: 1.5;
     min-height: 24px;
     letter-spacing: 0.04em;
@@ -1428,12 +1404,12 @@ textarea {
   .card-bottom {
     flex-direction: column;
     gap: 6px;
-    font-size: 11px;
+    font-size: 13px;
     margin-top: 10px;
     padding-top: 10px;
   }
   .card-bottom .text-link {
-    font-size: 11px;
+    font-size: 13px;
   }
   .image-link {
     width: 27px;
@@ -1443,7 +1419,7 @@ textarea {
     right: 9px;
   }
   .section-note {
-    font-size: 12px;
+    font-size: 14px;
     line-height: 1.7;
   }
   .service-feature {
@@ -1467,7 +1443,7 @@ textarea {
     font-size: 16px;
   }
   .service-rows small {
-    font-size: 11px;
+    font-size: 13px;
   }
   .steps-section {
     gap: 30px;
@@ -1514,7 +1490,7 @@ textarea {
     padding-block: 20px;
   }
   .faq-list p {
-    font-size: 13px;
+    font-size: 15px;
   }
   footer {
     padding-top: 38px;
@@ -1529,15 +1505,15 @@ textarea {
     grid-column: 1/-1;
   }
   .footer-grid p {
-    font-size: 12px;
+    font-size: 14px;
   }
   .footer-grid > div > a:not(.brand) {
-    font-size: 12px;
+    font-size: 15px;
   }
   .footer-bottom {
     flex-wrap: wrap;
     gap: 12px;
-    font-size: 9px;
+    font-size: 12px;
   }
   .footer-bottom span:last-child {
     width: 100%;
@@ -1552,12 +1528,14 @@ textarea {
     z-index: 25;
     background: #fff;
     padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
     box-shadow: 0 -2px 16px #16332218;
   }
   .mobile-contact a {
     padding: 16px 10px;
     text-align: center;
-    font-size: 12px;
+    font-size: 15px;
     font-weight: 600;
   }
   .mobile-contact a:last-child {
@@ -1574,7 +1552,7 @@ textarea {
     font-size: 39px;
   }
   .page-intro .eyebrow {
-    font-size: 10px;
+    font-size: 12px;
     margin-bottom: 16px;
   }
   .page-intro .lead {
@@ -1588,10 +1566,10 @@ textarea {
     width: min(270px, 75%);
   }
   .catalogue-toolbar p {
-    font-size: 11px;
+    font-size: 14px;
   }
   .search-label input {
-    font-size: 12px;
+    font-size: 16px;
     padding-inline: 11px;
   }
   .catalogue .product-grid {
@@ -1599,7 +1577,7 @@ textarea {
   }
   .info-note {
     padding: 20px;
-    font-size: 13px;
+    font-size: 14px;
     margin-top: 25px;
   }
   .bottom-cta {
@@ -1655,7 +1633,7 @@ textarea {
     font-size: 24px;
   }
   .product-support p {
-    font-size: 13px;
+    font-size: 14px;
   }
   .form-layout {
     grid-template-columns: 1fr;
@@ -1730,13 +1708,17 @@ textarea {
 @media (max-width: 380px) {
   .container {
     width: calc(100% - 28px);
+    width: calc(
+      100% - 2 *
+        max(14px, env(safe-area-inset-left), env(safe-area-inset-right))
+    );
   }
   .hero h1 {
     font-size: 43px;
   }
   .hero .actions .button {
     padding: 12px;
-    font-size: 11px;
+    font-size: 13px;
     gap: 9px;
   }
   .hero-stage {
@@ -1764,7 +1746,7 @@ textarea {
     margin-top: 15px;
   }
   .topbar .container > span {
-    font-size: 8px;
+    font-size: 11px;
   }
   .detail-copy .actions {
     grid-template-columns: 1fr;
@@ -1833,7 +1815,7 @@ textarea {
   max-width: 100%;
 }
 .about-mark.about-brand > p[lang] {
-  font-size: 13px;
+  font-size: 15px;
   letter-spacing: 0;
   margin: 0;
   color: #456457;
@@ -1854,16 +1836,6 @@ html {
   }
 }
 @media (max-width: 760px) {
-  .header-inner {
-    height: 128px;
-  }
-  .header-inner .logo-frame {
-    width: 84px;
-  }
-  .header-inner nav {
-    top: 128px;
-    max-height: calc(100dvh - 138px);
-  }
   .footer-grid .brand .logo-frame {
     width: 130px;
   }
@@ -1876,7 +1848,7 @@ html {
     width: 225px;
   }
   html {
-    scroll-padding-top: 140px;
+    scroll-padding-top: 16px;
   }
 }
 
@@ -1894,7 +1866,7 @@ html {
 }
 .logo-ring {
   opacity: 1;
-  animation: logo-ring-breathe 6s ease-in-out infinite;
+  animation: logo-ring-breathe 6s ease-in-out 3;
   filter: drop-shadow(0 0 2px #d6a44466);
 }
 .logo-ring-0 {
@@ -1944,18 +1916,18 @@ html {
 .logo-wave-upper {
   transform-origin: 750px 786px;
   animation:
-    logo-upper-flow 6s ease-in-out infinite,
-    logo-water-colour 6s ease-in-out infinite;
+    logo-upper-flow 6s ease-in-out 3,
+    logo-water-colour 6s ease-in-out 3;
 }
 .logo-wave-lower {
   transform-origin: 480px 854px;
   animation:
-    logo-lower-flow 6s ease-in-out infinite,
-    logo-water-colour 6s ease-in-out infinite;
+    logo-lower-flow 6s ease-in-out 3,
+    logo-water-colour 6s ease-in-out 3;
 }
 .logo-diamond {
   transform-origin: 615px 833px;
-  animation: logo-diamond-flow 6s ease-in-out infinite;
+  animation: logo-diamond-flow 6s ease-in-out 3;
   filter: drop-shadow(0 1px 2px #063e43cc) drop-shadow(0 0 4px #ffffff);
 }
 @keyframes logo-upper-flow {
@@ -2213,79 +2185,78 @@ footer {
   }
 }
 
-/* Professional mobile header: visible text navigation without button boxes. */
+/* Mobile header: the logo above a 3 x 2 grid of links. On phones the header scrolls
+   away with the page; the fixed Call / WhatsApp bar at the bottom stays. */
 @media (max-width: 760px) {
+  header {
+    position: relative;
+  }
   .header-inner {
     height: auto;
-    min-height: 128px;
+    min-height: 0;
     display: grid;
     grid-template-columns: 1fr;
     justify-items: center;
-    gap: 7px;
-    padding: 9px 0 0;
+    gap: 6px;
+    padding: 8px 0 0;
   }
   .header-inner .brand {
     justify-self: center;
   }
   .header-inner .logo-frame {
-    width: 64px;
+    width: 60px;
   }
-  .header-inner nav,
-  .header-inner nav.open {
+  .header-inner nav {
     display: grid;
     position: static;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    align-items: stretch;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0;
     width: 100%;
-    max-height: none;
     margin: 0;
     padding: 0;
-    overflow: visible;
-    background: transparent;
-    border: 0;
     border-top: 1px solid #c7e0dd;
-    box-shadow: none;
   }
   .header-inner nav a {
     position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 47px;
-    padding: 6px 3px 9px;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
+    min-height: 46px;
+    padding: 6px 4px;
     color: var(--ink);
-    font-size: 11px;
+    font-size: 14px;
     font-weight: 600;
-    line-height: 1.15;
+    line-height: 1.2;
     text-align: center;
     white-space: normal;
   }
-  .header-inner nav a:not(:last-child):after {
+  .header-inner nav a:nth-child(-n + 3) {
+    border-bottom: 1px solid #c7e0dd;
+  }
+  .header-inner nav a[aria-current="page"]:after {
+    display: none;
+  }
+  .header-inner nav a:not(:nth-child(3n)):after {
     content: "";
     display: block;
     position: absolute;
-    top: 11px;
+    top: 12px;
     right: 0;
-    bottom: 11px;
+    bottom: 12px;
+    left: auto;
     width: 1px;
     height: auto;
     background: #c7e0dd;
   }
   .header-inner nav a[aria-current="page"] {
-    background: transparent;
-    border: 0;
     color: var(--green);
     font-weight: 800;
   }
   .header-inner nav a[aria-current="page"]:before {
     content: "";
     position: absolute;
-    left: 10px;
-    right: 10px;
+    left: 14px;
+    right: 14px;
     bottom: 0;
     height: 3px;
     border-radius: 3px 3px 0 0;
@@ -2293,17 +2264,138 @@ footer {
   }
 }
 @media (max-width: 350px) {
-  .header-inner {
-    min-height: 124px;
-    gap: 5px;
-    padding-top: 8px;
-  }
-  .header-inner .logo-frame {
-    width: 60px;
-  }
   .header-inner nav a {
-    min-height: 46px;
     padding-inline: 2px;
-    font-size: 9.5px;
+    font-size: 13px;
+  }
+}
+
+/* Review fixes (December 2026): landscape phones, tap targets, new page parts. */
+@media (max-height: 560px) {
+  header {
+    position: relative;
+  }
+}
+.button:active,
+.mobile-contact a:active,
+.header-inner nav a:active {
+  opacity: 0.85;
+}
+.topbar .container {
+  gap: 12px;
+}
+.topbar a {
+  padding-block: 6px;
+  white-space: nowrap;
+}
+.breadcrumb a {
+  padding-block: 6px;
+}
+.footer-grid > div > a:not(.brand) {
+  padding-block: 4px;
+}
+.footer-grid p.footer-hours {
+  margin-top: 6px;
+}
+.intro-te {
+  margin-top: 12px;
+  max-width: 690px;
+  font-size: 16px;
+  color: #367175;
+}
+.chimney-band {
+  margin-top: 64px;
+}
+.visit-band p[lang="te"] {
+  margin-top: 8px;
+  font-size: 15px;
+}
+.spec-table {
+  width: 100%;
+  margin-top: 24px;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+.spec-table caption {
+  padding-bottom: 8px;
+  text-align: left;
+  font-size: 16px;
+  font-weight: 700;
+}
+.spec-table th,
+.spec-table td {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.spec-table th {
+  width: 40%;
+  color: var(--muted);
+  font-weight: 600;
+}
+.banner-figure {
+  padding-block: 8px 24px;
+}
+.banner-figure figure {
+  margin: 0;
+}
+.banner-figure img {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.banner-figure figcaption {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.hours-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hours-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.chimney-checklist {
+  padding-block: 40px 8px;
+}
+.chimney-checklist h2 {
+  font-size: 24px;
+}
+.chimney-checklist ul {
+  margin: 16px 0 0;
+  padding-left: 20px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.9;
+}
+.notfound-links ul {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 28px;
+  padding: 0;
+  list-style: none;
+}
+.notfound-links a {
+  display: inline-block;
+  padding: 8px 0;
+  font-size: 17px;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.notfound-links,
+.offline-actions {
+  padding-bottom: 80px;
+}
+@media (max-width: 760px) {
+  .chimney-band {
+    margin-top: 40px;
+  }
+  .banner-figure figcaption {
+    font-size: 13px;
   }
 }
