@@ -26,7 +26,11 @@ No keyword tool with Telangana search volumes was used, so volumes are unknown. 
 | `/water-filter-replacement` | RO filter change, RO membrane replacement, filter candle | sediment filter, carbon filter, UV lamp |
 | `/water-purifier-installation` | water purifier installation, RO installation | reinstall after moving house |
 | `/choose-water-purifier` | RO vs UV vs UF, best purifier for borewell water, TDS level | Mission Bhagiratha water, fluoride, IS 10500 |
-| `/chimneys` | kitchen chimney Nagarkurnool, chimney repair, chimney service | chimney cleaning, baffle filter, auto-clean |
+| `/chimneys` | kitchen chimney shop Avancha / Nagarkurnool, kitchen chimney price | buy a chimney, chimney dealer near me |
+| `/kitchen-chimney-installation` | kitchen chimney installation, chimney fitting | chimney height above stove, duct pipe, wall opening |
+| `/kitchen-chimney-cleaning` | chimney cleaning, chimney service, chimney deep cleaning | baffle filter cleaning, auto-clean, oil cup |
+| `/kitchen-chimney-repair` | chimney repair, chimney not working, chimney suction problem | chimney noise, oil dripping, motor, auto-clean not working |
+| `/choose-kitchen-chimney` | which chimney to buy, chimney size for 3 or 4 burner stove | suction m³/hr, baffle vs filterless, ducted vs ductless |
 | `/service-areas` | water purifier Jadcherla / Nagarkurnool / Mahabubnagar / Kalwakurthy / Thimmajipet | |
 | `/contact` | SR Aqua phone number, SR Aqua address | directions |
 
@@ -38,7 +42,8 @@ Each page has one clear topic, so pages do not compete with each other.
 - **Unconfirmed places are not claimed.** `/service-areas` lists Avancha as served and the other towns as "call to check". The structured data (`areaServed`) only names confirmed places.
 - **No Product structured data until a model has a price.** Google reports Product data without a price, review or rating as an error. It is generated automatically once `price_from` is filled in.
 - **No ratings or reviews in the structured data.** Google ignores self-written review markup for a local business, and inventing it breaks Google's rules. Reviews belong on the Google Business Profile.
-- **FAQ structured data is included** on pages with visible questions. Since 2023 Google shows FAQ rich results only for government and health sites, so do not expect the drop-down answers in Google. The data still helps Bing and AI answer engines understand the page. `check_site.py` makes sure the data matches the visible questions.
+- **FAQ structured data is included** on pages with visible questions, but expect nothing from it in Google: Google stopped showing FAQ rich results for every site on 7 May 2026 (it had limited them to government and health sites since 2023). Google says the markup does no harm and need not be removed, and other search engines and AI tools may still read it. The visible questions are what matter. `check_site.py` makes sure the data matches the visible questions and that no question appears on two pages.
+- **Kitchen chimneys follow the purifier pattern** (December 2026): `/chimneys` is the shop page and hub, with one page each for installation, cleaning and service, and repair, plus a buying guide. Each page has its own questions, and none of them is a page per town. Brands, prices and whether the shop makes the wall opening for a duct are not known yet, so the pages say "ask us" (see `CHIMNEY_BRANDS` in `build_site.py`).
 - **hreflang** links `/` (en-IN) and `/te` (te-IN) both ways, with `/` as x-default. Only add a Telugu page when it has a full Telugu translation, and add it to `TRANSLATIONS` in `build_site.py`.
 - **robots.txt allows everything.** Pages that must not appear in search (404, offline) use a `noindex` meta tag, which Google can only read if the page is not blocked.
 - **Old `.html` addresses** get a permanent 301 through `dist/_redirects`.

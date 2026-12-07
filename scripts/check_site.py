@@ -3,8 +3,9 @@
     python3 scripts/check_site.py
 
 Fails (exit code 1) on broken internal links or images, .html links (the host
-redirects those), missing page metadata, invalid structured data, oversized
-images, stale ?v= hashes, wrong WhatsApp numbers or an incomplete sitemap.
+redirects those), missing page metadata, invalid structured data, an FAQ
+question used on more than one page, oversized images, stale ?v= hashes, wrong
+WhatsApp numbers or an incomplete sitemap.
 """
 from html.parser import HTMLParser
 from pathlib import Path
@@ -174,13 +175,23 @@ def check_schema(page):
             page.error('Product data without offers is rejected by Google; leave it out until there is a price')
 
 
+def faq_questions(page):
+    return [q.get('name') for data in page.schemas for item in data.get('@graph', [data])
+            if item.get('@type') == 'FAQPage' for q in item.get('mainEntity', [])]
+
+
 def main():
     pages = sorted(ROOT.rglob('*.html'))
     indexable = []
+    asked = {}  # FAQ question -> the page that answers it. Each question belongs on one page only.
     for path in pages:
         page = Page(path)
         page.feed(path.read_text(encoding='utf-8'))
         rel = str(path.relative_to(ROOT))
+        for question in faq_questions(page):
+            if question in asked:
+                page.error(f'FAQ question also on {asked[question]}: {question}')
+            asked.setdefault(question, rel)
         if page.h1 != 1:
             page.error(f'expected one h1, found {page.h1}')
         if not (page.lang and page.description and page.manifest and page.touch_icon):

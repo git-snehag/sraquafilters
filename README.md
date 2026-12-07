@@ -31,7 +31,7 @@ python3 scripts/make_images.py                                   # only after re
 python3 scripts/make_water_marks.py                              # only after changing the water-drop artwork
 ```
 
-`check_site.py` fails on broken links or images, links that end in `.html`, missing titles, descriptions or canonical URLs, invalid structured data, FAQ data that does not match the questions on the page, one-sided hreflang links, a robots.txt that blocks the site or lacks the sitemap, a page without a 301 in `_redirects`, images over 300 KB, stale `?v=` hashes, wrong WhatsApp numbers, an incomplete sitemap or an uninstallable manifest.
+`check_site.py` fails on broken links or images, links that end in `.html`, missing titles, descriptions or canonical URLs, invalid structured data, FAQ data that does not match the questions on the page, the same question on two pages, one-sided hreflang links, a robots.txt that blocks the site or lacks the sitemap, a page without a 301 in `_redirects`, images over 300 KB, stale `?v=` hashes, wrong WhatsApp numbers, an incomplete sitemap or an uninstallable manifest.
 
 ### Page addresses
 
@@ -56,6 +56,7 @@ These values are left empty or marked "OWNER" in `scripts/build_site.py`. Nothin
 - **Other listings** (`SHOP['profiles']`): Justdial, Facebook, Instagram and similar links, once they exist. They are sent to Google as `sameAs`.
 - **Specifications and a starting price for each model** (`MODELS[...]['specs']`): brand, purification type, tank size, "price from" (a whole number of rupees, such as `12500`). A specification table appears on the model page once any value is filled in, and a model with a price also gets Google Product data.
 - **Annual maintenance plans (AMC)**: the service page only says "ask us". If the shop offers one, describe it there with its real terms.
+- **Kitchen chimneys**: the brands the shop sells (`CHIMNEY_BRANDS`), which brands it repairs, its cleaning and installation charges, and whether installation includes the wall opening for the duct and the power point. Until then the chimney pages say "ask us".
 - **Telugu text**: written for this site; a native speaker should read it once.
 
 ## Hosting on Cloudflare
