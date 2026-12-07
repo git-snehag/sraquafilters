@@ -1,6 +1,6 @@
 # Ribbon and diamond animation
 
-Stationary bitmap: `dist/assets/sr-aqua-still-base-v7.png` and `.webp`.
+Stationary bitmap: `source-assets/sr-aqua-still-base-v7.png` and `.webp`.
 Mode: built-in image tool for the stationary layer; native SVG/CSS for independently animated ribbons and diamond.
 
 Stationary layer prompt:
