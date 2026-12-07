@@ -2,9 +2,9 @@
 
 Mode: built-in image generation tool, edit of the existing supplied-logo asset.
 
-Master: `dist/assets/sr-aqua-transparent-v4.png`
-Website: `dist/assets/sr-aqua-transparent-v4.webp`
-Favicon: `dist/assets/sr-aqua-favicon-v4.png`
+Master: `source-assets/sr-aqua-transparent-v4.png`
+Website: `source-assets/sr-aqua-transparent-v4.webp`
+Favicon: `source-assets/sr-aqua-favicon-v4.png`
 
 Final prompt:
 

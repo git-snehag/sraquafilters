@@ -2,9 +2,9 @@
 
 Mode: built-in image generation tool, editing the user-attached logo.
 
-PNG master: `dist/assets/sr-aqua-badge-v2.png`
-Website asset: `dist/assets/sr-aqua-badge-v2.webp`
-Favicon: `dist/assets/sr-aqua-favicon-v2.png`
+PNG master: `source-assets/sr-aqua-badge-v2.png`
+Website asset: `source-assets/sr-aqua-badge-v2.webp`
+Favicon: `source-assets/sr-aqua-favicon-v2.png`
 
 Prompt:
 

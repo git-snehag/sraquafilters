@@ -2,8 +2,8 @@
 
 Mode: built-in image generation tool. First reference: transparent logo; second reference: original badge with rings.
 
-Master: `dist/assets/sr-aqua-rings-v5.png`
-Website: `dist/assets/sr-aqua-rings-v5.webp`
+Master: `source-assets/sr-aqua-rings-v5.png`
+Website: `source-assets/sr-aqua-rings-v5.webp`
 Favicon: `dist/assets/sr-aqua-favicon-v5.png`
 
 Prompt:

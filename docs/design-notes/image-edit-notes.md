@@ -1,6 +1,6 @@
 # Product background cleanup
 
-Edited with the built-in Imagegen tool. Original source photos retained. Website assets: `dist/assets/products/*-clean.png`.
+Edited with the built-in Imagegen tool. Original source photos retained. Website assets: `source-assets/products/*-clean.png`.
 
 ## aqua-era-silk
 

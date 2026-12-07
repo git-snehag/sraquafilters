@@ -1,7 +1,7 @@
 # Solid navy wordmark
 
 Tool: built-in imagegen.
-Asset: `dist/assets/sr-aqua-solid-navy-text-base-v19.png` (1230 × 1278, transparent).
+Asset: `source-assets/sr-aqua-solid-navy-text-base-v19.png` (1230 × 1278, transparent).
 
 Prompt:
 
