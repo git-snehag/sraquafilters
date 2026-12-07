@@ -49,12 +49,31 @@ SHOP = {
     # [('Monday to Saturday', ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], '09:00', '20:00'),
     #  ('Sunday', ['Sunday'], '10:00', '14:00')]
     'opening_hours': None,
-    # OWNER TODO: add the villages and towns the shop visits for installation and repair.
+    # OWNER TODO: add the villages and towns the shop really visits for installation
+    # and repair. Only places listed here are shown as "we visit" and sent to Google.
     'area_served': ['Avancha'],
+    # OWNER TODO: links to the shop's own listings once they exist (Google Business
+    # Profile is above; add Justdial, Facebook, Instagram, IndiaMART, YouTube ...).
+    # They go into the structured data as sameAs, which ties the listings to this site.
+    'profiles': [],
 }
+
+# Towns near the shop. Shown on /service-areas as "nearby, call to check" until the
+# owner moves a place into SHOP['area_served']. Never claim service in a place the
+# owner has not confirmed: that is how local pages turn into doorway spam.
+NEARBY = [
+    ('Thimmajipet', 'తిమ్మాజిపేట', 'our mandal centre'),
+    ('Jadcherla', 'జడ్చర్ల', 'on the Hyderabad–Bengaluru highway'),
+    ('Nagarkurnool', 'నాగర్‌కర్నూల్', 'our district headquarters'),
+    ('Mahabubnagar', 'మహబూబ్‌నగర్', 'the neighbouring district headquarters'),
+    ('Kalwakurthy', 'కల్వకుర్తి', 'in Nagarkurnool district'),
+]
+PLACE_TE = {'Avancha': 'అవంచ', **{name: te for name, te, _ in NEARBY}}
 
 # Water purifier models. Spec values are shown only once they are filled in.
 # OWNER TODO: fill in brand, purification type, tank size and a starting price.
+# 'price_from' is a whole number of rupees, for example 'price_from': 12500. Once a
+# model has one, its page also gets Google Product data with that price.
 SPEC_LABELS = [
     ('brand', 'Brand'),
     ('technology', 'Purification'),
@@ -93,12 +112,46 @@ SERVICE_CHOICES = [
 ]
 
 NAV = [
-    ('Home', 'index'),
-    ('Water purifiers', 'products'),
-    ('Chimneys', 'chimneys'),
-    ('Service & repair', 'service'),
-    ('About us', 'about'),
-    ('Contact', 'contact'),
+    ('Home', 'index', 'హోమ్'),
+    ('Water purifiers', 'products', 'ప్యూరిఫైయర్లు'),
+    ('Chimneys', 'chimneys', 'చిమ్నీలు'),
+    ('Service & repair', 'service', 'సర్వీస్ & రిపేర్'),
+    ('About us', 'about', 'మా గురించి'),
+    ('Contact', 'contact', 'సంప్రదించండి'),
+]
+
+# Questions and answers. Each list is shown on a page and sent to Google as FAQPage
+# data, so the visible text and the structured data always match.
+FAQ_BUYING = [
+    ('Which purifier should I choose?',
+     'Tell us your water source (borewell, tank or Mission Bhagiratha tap water), household size and budget. '
+     'We will discuss the available models and confirm their specifications before you decide. '
+     'Our guide on choosing between RO, UV and UF explains the basics.'),
+    ('Can I get the price before visiting?',
+     'Yes. Use “Request price” on any product page to ask for the current price, stock and installation details on WhatsApp, or call the shop.'),
+    ('Do you service existing purifiers?',
+     'Contact us about filter replacement, leaks, low water flow or other repair needs. Share the brand, model and your village '
+     'so we can confirm service availability and charges.'),
+    ('What warranty and installation are included?',
+     'These depend on the model and quotation. Ask us to confirm warranty cover, installation charges and filter replacement costs before you buy.'),
+]
+FAQ_SERVICE = [
+    ('Can you repair a purifier I bought somewhere else?',
+     'Tell us the brand and model, and send a photo on WhatsApp. We will tell you whether we can service it and what it may cost before anyone visits.'),
+    ('Do you offer an annual maintenance contract (AMC)?',
+     'Ask us whether an annual maintenance plan is available for your purifier and what it includes before you sign up.'),
+    ('What will the service cost?',
+     'We confirm the visit charge and the cost of any parts with you before starting the work.'),
+]
+FAQ_CHIMNEY = [
+    ('What size of kitchen chimney do I need?',
+     'A common rule is a chimney at least as wide as your stove: about 60 cm for a 2 or 3 burner stove and about 90 cm for a 3 or 4 burner stove. '
+     'Send us your stove size and a photo of the wall and we will suggest options.'),
+    ('How often should chimney filters be cleaned?',
+     'With Indian cooking, baffle and mesh filters usually need washing every few weeks. Auto-clean chimneys still need their oil cup emptied. '
+     'Follow your chimney’s manual, or ask us for a service.'),
+    ('Do you install and repair chimneys?',
+     'Yes, we sell, install and repair kitchen chimneys. Tell us the brand, model and problem so we can confirm the charges.'),
 ]
 
 CALL = f"tel:{SHOP['phone']}"
@@ -175,13 +228,27 @@ def card(model):
             f'<a class="text-link" href="{href}">View model <span aria-hidden="true">→</span></a></div></div></article>')
 
 
-def faq():
-    return ('<div class="faq-list">'
-            '<details><summary>Which purifier should I choose?</summary><p>Tell us your water source, household size, and budget. We’ll discuss the available models and confirm their specifications before you decide.</p></details>'
-            '<details><summary>Can I get the price before visiting?</summary><p>Yes. Use “Request price” on any product page to ask for the current price, stock, and installation details on WhatsApp.</p></details>'
-            '<details><summary>Do you service existing purifiers?</summary><p>Contact us about filter replacement, leaks, low water flow, or other repair needs. Share the brand, model, and locality so we can confirm service availability and charges.</p></details>'
-            '<details><summary>What warranty and installation are included?</summary><p>These depend on the model and quotation. Ask us to confirm warranty coverage, installation charges, and filter replacement costs before purchasing.</p></details>'
-            '</div>')
+def faq(items):
+    return '<div class="faq-list">' + ''.join(
+        f'<details><summary>{esc(q)}</summary><p>{esc(a)}</p></details>' for q, a in items) + '</div>'
+
+
+def faq_section(kicker, heading, items):
+    return f'<section class="section container faq-section"><div>{eyebrow(kicker)}<h2>{heading}</h2></div>{faq(items)}</section>'
+
+
+def breadcrumbs(items):
+    """Visible breadcrumb trail. items: [(name, path), ...], last item is the current page."""
+    *parents, (current, _path) = items
+    links = ''.join(f'<a href="{path}">{esc(name)}</a><span aria-hidden="true">/</span>' for name, path in parents)
+    return (f'<nav class="container breadcrumb" aria-label="Breadcrumb">{links}'
+            f'<span aria-current="page">{esc(current)}</span></nav>')
+
+
+def related(links, heading='Related pages'):
+    """A short list of links to related pages, for internal linking."""
+    cards = ''.join(f'<a href="{href}"><strong>{esc(name)}</strong><small>{esc(note)}</small></a>' for name, href, note in links)
+    return f'<section class="container related-links"><h2>{heading}</h2><div>{cards}</div></section>'
 
 
 def address_html(with_pin=True):
@@ -267,8 +334,14 @@ def business_schema():
         },
         'geo': {'@type': 'GeoCoordinates', 'latitude': SHOP['latitude'], 'longitude': SHOP['longitude']},
         'hasMap': MAP_URL,
-        'areaServed': SHOP['area_served'],
+        'areaServed': area_served_schema(),
         'knowsLanguage': ['en', 'te'],
+        'hasOfferCatalog': {
+            '@type': 'OfferCatalog',
+            'name': 'Water purifier and kitchen chimney sales and service',
+            'itemListElement': [
+                {'@type': 'Offer', 'itemOffered': {'@id': f'{BASE}{url(key)}#service'}} for key, *_ in SERVICES],
+        },
         'contactPoint': [
             {'@type': 'ContactPoint', 'telephone': SHOP['phone'], 'contactType': 'sales',
              'availableLanguage': ['English', 'Telugu']},
@@ -278,12 +351,54 @@ def business_schema():
     }
     if not SHOP['postal_code']:
         del data['address']['postalCode']
-    if SHOP['google_business_url']:
-        data['sameAs'] = [SHOP['google_business_url']]
+    same_as = ([SHOP['google_business_url']] if SHOP['google_business_url'] else []) + SHOP['profiles']
+    if same_as:
+        data['sameAs'] = same_as
     if SHOP['opening_hours']:
         data['openingHoursSpecification'] = [
             {'@type': 'OpeningHoursSpecification', 'dayOfWeek': days, 'opens': opens, 'closes': closes}
             for _label, days, opens, closes in SHOP['opening_hours']]
+    return data
+
+
+def area_served_schema():
+    return [{'@type': 'Place', 'name': f"{place}, {SHOP['district']} district, {SHOP['state']}"}
+            if place == SHOP['village'] else {'@type': 'Place', 'name': f"{place}, {SHOP['state']}"}
+            for place in SHOP['area_served']]
+
+
+# Services that get their own page and their own Google Service data:
+# (page key, service name, serviceType).
+SERVICES = [
+    ('service', 'Water purifier repair and RO service', 'Water purifier repair'),
+    ('water-filter-replacement', 'Water filter and RO membrane replacement', 'Water filter replacement'),
+    ('water-purifier-installation', 'Water purifier installation', 'Water purifier installation'),
+    ('chimneys', 'Kitchen chimney sales, installation and repair', 'Kitchen chimney installation and repair'),
+]
+
+
+def service_schema(key, description):
+    _key, name, service_type = next(s for s in SERVICES if s[0] == key)
+    return {'@type': 'Service', '@id': f'{BASE}{url(key)}#service', 'name': name, 'serviceType': service_type,
+            'description': description, 'url': f'{BASE}{url(key)}', 'provider': {'@id': f'{BASE}/#shop'},
+            'areaServed': area_served_schema(), 'availableLanguage': ['English', 'Telugu']}
+
+
+def faq_schema(items):
+    return {'@type': 'FAQPage', 'mainEntity': [
+        {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in items]}
+
+
+def product_schema(model):
+    """Only for a model with a confirmed starting price: Google rejects Product data without an offer."""
+    data = {'@type': 'Product', 'name': model['name'], 'description': model['description'],
+            'image': f"{BASE}/assets/products/{model['slug']}-clean.webp", 'color': model['finish'],
+            'url': f"{BASE}{url('products/' + model['slug'])}",
+            # A "price from" is a lowest price, so it is an AggregateOffer with lowPrice.
+            'offers': {'@type': 'AggregateOffer', 'lowPrice': str(model['specs']['price_from']), 'priceCurrency': 'INR',
+                       'seller': {'@id': f'{BASE}/#shop'}}}
+    if model['specs'].get('brand'):
+        data['brand'] = {'@type': 'Brand', 'name': model['specs']['brand']}
     return data
 
 
@@ -304,22 +419,53 @@ def breadcrumb_schema(items):
 PAGES = []  # (key, indexable)
 
 
-def layout(key, title, description, content, active='', extra_schema=(), indexable=True):
-    page_title = f'{title} | {SHOP["name"]}'
+# Pages that exist in both languages: English key -> Telugu key. Both pages get
+# hreflang links to each other, and the English page is the x-default.
+TRANSLATIONS = {'index': 'te'}
+
+
+def hreflang_links(key):
+    pairs = {en: te for en, te in TRANSLATIONS.items()}
+    en = key if key in pairs else next((e for e, t in pairs.items() if t == key), None)
+    if en is None:
+        return ''
+    return (f'<link rel="alternate" hreflang="en-IN" href="{BASE}{url(en)}">'
+            f'<link rel="alternate" hreflang="te-IN" href="{BASE}{url(pairs[en])}">'
+            f'<link rel="alternate" hreflang="x-default" href="{BASE}{url(en)}">')
+
+
+def full_title(title):
+    """Page title with the shop name, shortened so Google shows it without cutting it off (about 60 characters)."""
+    for suffix in (SHOP['name'], SHOP['short_name']):
+        if len(title) + len(suffix) + 3 <= 65:
+            return f'{title} | {suffix}'
+    return title
+
+
+def layout(key, title, description, content, active='', extra_schema=(), indexable=True, lang='en'):
+    page_title = full_title(title)
     canonical = f'{BASE}{url(key)}'
+    te = lang == 'te'
     nav = ''.join(
-        f'<a href="{url(target)}"' + (' aria-current="page"' if target == active else '') + f'>{esc(name)}</a>'
-        for name, target in NAV)
+        f'<a href="{url(target)}"' + (' aria-current="page"' if target == active else '') + f'>{esc(name_te if te else name)}</a>'
+        for name, target, name_te in NAV)
+    if te:
+        topbar = f'<span>అవంచ, తెలంగాణ · అమ్మకాలు & సర్వీస్ · <a href="/" lang="en" hreflang="en">English</a></span><a href="{CALL}">కాల్ {SHOP["phone_display"]}</a>'
+        mobile_bar = f'<a href="{CALL}">షాప్‌కు కాల్ చేయండి</a><a href="{wa()}">వాట్సాప్ ↗</a>'
+    else:
+        topbar = (f'<span>Local sales & service · Avancha, Telangana · <a href="{url("te")}" lang="te" hreflang="te">తెలుగు</a></span>'
+                  f'<a href="{CALL}">Call {SHOP["phone_display"]}</a>')
+        mobile_bar = f'<a href="{CALL}">Call the shop</a><a href="{wa()}">Chat on WhatsApp ↗</a>'
     brand = f'<a class="brand" href="/" aria-label="{SHOP["name"]} home">' + logo_art(sizes='(max-width: 760px) 82px, 142px') + '</a>'
     footer_brand = (f'<a class="brand" href="/" aria-label="{SHOP["name"]} home">'
                     + logo_art(sizes='(max-width: 760px) 177px, 191px', lazy=True) + '</a>')
     schema = {'@context': 'https://schema.org', '@graph': [business_schema(), *extra_schema]}
     robots = '' if indexable else '<meta name="robots" content="noindex">'
-    seo = (f'<link rel="canonical" href="{canonical}">'
+    seo = (f'<link rel="canonical" href="{canonical}">{hreflang_links(key)}'
            f'<meta property="og:url" content="{canonical}">') if indexable else ''
     hours = ''.join(f'<p class="footer-hours">{esc(label)}: {esc(times)}</p>' for label, times in hours_rows())
     page = f'''<!doctype html>
-<html lang="en">
+<html lang="{'te' if te else 'en'}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -328,7 +474,7 @@ def layout(key, title, description, content, active='', extra_schema=(), indexab
 <meta name="description" content="{esc(description)}">
 {robots}{seo}
 <meta property="og:site_name" content="{SHOP['name']}">
-<meta property="og:locale" content="en_IN">
+<meta property="og:locale" content="{'te_IN' if te else 'en_IN'}">
 <meta property="og:type" content="website">
 <meta property="og:title" content="{esc(page_title)}">
 <meta property="og:description" content="{esc(description)}">
@@ -349,9 +495,9 @@ def layout(key, title, description, content, active='', extra_schema=(), indexab
 <script src="{versioned('/app.js')}" defer></script>
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a><div class="topbar"><div class="container"><span>Local sales & service · Avancha, Telangana</span><a href="{CALL}">Call {SHOP['phone_display']}</a></div></div><header><div class="container header-inner">{brand}<nav id="main-nav" aria-label="Main navigation">{nav}</nav><a class="header-contact" href="{wa()}">WhatsApp <span aria-hidden="true">↗</span></a></div></header><main id="main">{content}</main>
-<footer><div class="container footer-grid"><div>{footer_brand}<p>Water purifiers for village and town homes.<br>Call us to buy, change filters, or request a repair.</p><p lang="te">గ్రామాలు మరియు పట్టణాల్లోని ఇళ్లకు వాటర్ ప్యూరిఫైయర్ల అమ్మకాలు, ఫిల్టర్ మార్పు మరియు రిపేర్ సేవలు.</p></div><div><h2>Explore</h2><a href="{url('products')}">Water purifiers</a><a href="{url('chimneys')}">Kitchen chimneys</a><a href="{url('service')}">Service & repair</a><a href="{url('about')}">About SR Aqua</a></div><div><h2>Visit & contact</h2><p>{address_html()}</p>{hours}<a href="{CALL}">{SHOP['phone_display']}</a><a href="{CALL2}">{SHOP['phone2_display']}</a><a href="{url('contact')}">Shop details →</a><a href="{DIRECTIONS_URL}" target="_blank" rel="noopener noreferrer">Get directions ↗ · <span lang="te">దారి చూడండి</span></a></div></div><div class="footer-base"><div class="container footer-bottom"><span>© <span id="year">2026</span> {SHOP['name']}</span><a href="{url('privacy')}">Privacy</a><span>Proprietor: {SHOP['proprietor']}</span></div></div></footer>
-<div class="mobile-contact"><a href="{CALL}">Call the shop</a><a href="{wa()}">Chat on WhatsApp ↗</a></div>
+<a class="skip" href="#main">{'కంటెంట్‌కు వెళ్ళండి' if te else 'Skip to content'}</a><div class="topbar"><div class="container">{topbar}</div></div><header><div class="container header-inner">{brand}<nav id="main-nav" aria-label="Main navigation">{nav}</nav><a class="header-contact" href="{wa()}">WhatsApp <span aria-hidden="true">↗</span></a></div></header><main id="main">{content}</main>
+<footer><div class="container footer-grid"><div>{footer_brand}<p>Water purifiers for village and town homes.<br>Call us to buy, change filters, or request a repair.</p><p lang="te">గ్రామాలు మరియు పట్టణాల్లోని ఇళ్లకు వాటర్ ప్యూరిఫైయర్ల అమ్మకాలు, ఫిల్టర్ మార్పు మరియు రిపేర్ సేవలు.</p></div><div><h2>Explore</h2><a href="{url('products')}">Water purifiers</a><a href="{url('service')}">Purifier repair & RO service</a><a href="{url('water-filter-replacement')}">Filter & membrane change</a><a href="{url('water-purifier-installation')}">Purifier installation</a><a href="{url('choose-water-purifier')}">RO, UV or UF? Buying guide</a><a href="{url('chimneys')}">Kitchen chimneys</a><a href="{url('service-areas')}">Areas we serve</a><a href="{url('about')}">About SR Aqua</a><a href="{url('te')}" lang="te" hreflang="te">తెలుగులో చదవండి</a></div><div><h2>Visit & contact</h2><p>{address_html()}</p>{hours}<a href="{CALL}">{SHOP['phone_display']}</a><a href="{CALL2}">{SHOP['phone2_display']}</a><a href="{url('contact')}">Shop details →</a><a href="{DIRECTIONS_URL}" target="_blank" rel="noopener noreferrer">Get directions ↗ · <span lang="te">దారి చూడండి</span></a></div></div><div class="footer-base"><div class="container footer-bottom"><span>© <span id="year">2026</span> {SHOP['name']}</span><a href="{url('privacy')}">Privacy</a><span>Proprietor: {SHOP['proprietor']}</span></div></div></footer>
+<div class="mobile-contact">{mobile_bar}</div>
 </body>
 </html>
 '''
@@ -410,8 +556,8 @@ def build_home():
                 'width="1536" height="1024" fetchpriority="high" decoding="async">')
     home = (
         f'<section class="hero"><div class="container hero-grid"><div class="hero-copy">{eyebrow("SR AQUA · WATER PURIFIERS")}'
-        '<h1>Clean water<br>for your home.<br><em>Help close by.</em></h1>'
-        '<p class="lead">Need a water purifier for your home? See our models, ask the price, or call us for a filter change or repair in and around Avancha.</p>'
+        '<h1>Water purifiers,<br>filters & repair.<br><em>Close by in Avancha.</em></h1>'
+        '<p class="lead">Need a water purifier for your home? See our models, ask the price, or call us for an RO filter change or repair in and around Avancha, Thimmajipet, Nagarkurnool district.</p>'
         '<p class="hero-te" lang="te">మీ ఇంటికి వాటర్ ప్యూరిఫైయర్ కావాలా? కొత్త ప్యూరిఫైయర్, ఫిల్టర్ మార్పు లేదా రిపేర్ కోసం మమ్మల్ని సంప్రదించండి.</p>'
         f'<div class="actions">{button("See water purifiers", url("products"))}{button("Request a repair", url("service"), True)}</div>'
         f'<div class="hero-contact"><span>Have a question? <a href="{CALL}">{SHOP["phone_display"]}</a></span></div></div>'
@@ -427,9 +573,9 @@ def build_home():
         f'<section class="service-feature"><div class="container service-grid"><div>{eyebrow("ALREADY OWN A PURIFIER?")}'
         '<h2>Keep your purifier<br>in good hands.</h2><p>From a filter change to a leak or low water flow, tell us what needs attention. We’ll confirm the next step and service availability.</p>'
         f'{button("Request service", url("service"))}</div><div class="service-rows">'
-        f'<a href="{url("service")}?issue=Filter%20replacement"><span class="service-icon">01</span><span><strong>Filter replacement</strong><small>Ask about filters for your model</small></span><span aria-hidden="true">↗</span></a>'
-        f'<a href="{url("service")}?issue=Water%20leakage"><span class="service-icon">02</span><span><strong>Repairs & troubleshooting</strong><small>Leaks, low flow, and other issues</small></span><span aria-hidden="true">↗</span></a>'
-        f'<a href="{url("service")}"><span class="service-icon">03</span><span><strong>Routine maintenance</strong><small>Discuss care for your purifier</small></span><span aria-hidden="true">↗</span></a>'
+        f'<a href="{url("water-filter-replacement")}"><span class="service-icon">01</span><span><strong>Filter & RO membrane replacement</strong><small>Sediment, carbon, membrane and UV parts</small></span><span aria-hidden="true">↗</span></a>'
+        f'<a href="{url("service")}"><span class="service-icon">02</span><span><strong>Water purifier repair</strong><small>Leaks, low flow, no water and other issues</small></span><span aria-hidden="true">↗</span></a>'
+        f'<a href="{url("water-purifier-installation")}"><span class="service-icon">03</span><span><strong>Installation</strong><small>New purifiers, and moving one to a new house</small></span><span aria-hidden="true">↗</span></a>'
         '</div></div></section>'
         f'<section class="visit-band chimney-band container"><div>{eyebrow("KITCHEN CHIMNEYS")}<h2>Kitchen chimneys too.</h2>'
         '<p>We sell and repair kitchen chimneys. Ask us about models, prices, and installation.</p>'
@@ -442,15 +588,22 @@ def build_home():
         f'<section class="visit-band container"><div>{eyebrow("YOUR LOCAL SHOP")}<h2>Meet SR Aqua in Avancha.</h2>'
         f'<p>Speak with {SHOP["proprietor"]} about a new purifier or care for the one you own.</p></div>'
         f'{button("Shop & contact details", url("contact"), True)}</section>'
-        f'<section class="section container faq-section"><div>{eyebrow("BEFORE YOU CHOOSE")}<h2>A few helpful answers.</h2></div>{faq()}</section>')
-    layout('index', 'Water purifiers & kitchen chimneys in Avancha, Thimmajipet',
-           'Water purifier and kitchen chimney sales, filter change and repair in Avancha, Thimmajipet, Nagarkurnool. '
-           f'Call or WhatsApp SR Aqua on {SHOP["phone_display"]} for prices, installation and service.',
-           home, 'index', extra_schema=[website_schema()])
+        f'<section class="visit-band container"><div>{eyebrow("WHERE WE WORK")}<h2>Homes around Avancha.</h2>'
+        '<p>Our shop is in Avancha village, Thimmajipet mandal, between Jadcherla and Nagarkurnool. '
+        'Living in a nearby village or town? Call us to check whether we can visit for installation or repair.</p></div>'
+        f'{button("Areas we serve", url("service-areas"), True)}</section>'
+        f'<section class="section container guide-band"><div>{eyebrow("RO, UV OR UF?")}<h2>Not sure what your water needs?</h2>'
+        '<p>Borewell water and Mission Bhagiratha tap water are very different. Our short guide explains which purifier type suits which water.</p>'
+        f'<a class="text-link" href="{url("choose-water-purifier")}">Read the buying guide →</a></div></section>'
+        + faq_section('BEFORE YOU CHOOSE', 'A few helpful answers.', FAQ_BUYING))
+    layout('index', 'Water Purifiers & RO Service in Avancha, Nagarkurnool',
+           'Water purifier sales, RO repair, filter change and kitchen chimneys in Avancha, Thimmajipet, Nagarkurnool, Telangana. '
+           f'Call or WhatsApp {SHOP["phone_display"]} for prices.',
+           home, 'index', extra_schema=[website_schema(), faq_schema(FAQ_BUYING)])
 
 
 def build_products():
-    products = intro('OUR COLLECTION', 'Choose your next water purifier.',
+    products = breadcrumbs([('Home', '/'), ('Water purifiers', url('products'))]) + intro('OUR COLLECTION', 'Water purifiers for your home.',
                      'Explore six models from our shop. Open a model to see its photo and request the details that matter for your home.',
                      'మా షాప్‌లోని ఆరు వాటర్ ప్యూరిఫైయర్ మోడళ్లు చూడండి. ధర కోసం వాట్సాప్ చేయండి.') + (
         '<section class="container catalogue"><div class="catalogue-toolbar"><p aria-live="polite"><span id="product-count">6</span> models</p>'
@@ -458,17 +611,19 @@ def build_products():
         '<input id="product-search" type="search" placeholder="Search by model or colour…"></label></div>'
         f'<div class="product-grid" id="product-grid">{"".join(card(m) for m in MODELS)}</div>'
         f'<p id="no-results" hidden>No models match your search. Try another name or <a href="{url("contact")}">ask us for help</a>.</p>'
-        '<div class="info-note"><strong>Make an informed choice.</strong><p>Capacity, filtration configuration, warranty, and installation charges can vary by model. Request a current quotation before ordering.</p></div></section>'
+        '<div class="info-note"><strong>Make an informed choice.</strong><p>Capacity, filtration configuration (RO, UV, UF), warranty and installation charges vary by model. Request a current quotation before ordering. '
+        f'Not sure which type your water needs? Read our <a href="{url("choose-water-purifier")}">guide to choosing RO, UV or UF</a>.</p></div></section>'
         '<section class="container bottom-cta"><div><h2>Not sure where to start?</h2><p>Tell us your water source, household size, and budget.</p></div>'
         f'{button("Help me choose", url("contact"))}</section>')
-    layout('products', 'Water purifier models in Avancha',
-           'Browse Aqua ERA Silk, Postik P51, NewDrop Leo, Aqua Shine, Purala Supra, and Dolphin water purifiers at SR Aqua in Avancha. Ask for prices on WhatsApp.',
-           products, 'products')
+    layout('products', 'Home Water Purifiers for Sale in Avancha, Nagarkurnool',
+           'See six home water purifiers at SR Aqua, Avancha: Aqua ERA Silk, Postik P51, NewDrop Leo, Aqua Shine, Purala Supra and Dolphin. Ask the price on WhatsApp.',
+           products, 'products', extra_schema=[breadcrumb_schema([('Home', '/'), ('Water purifiers', url('products'))])])
 
 
 def build_product(model):
     slug, name, finish = model['slug'], model['name'], model['finish']
-    specs = [(label_text, model['specs'][key]) for key, label_text in SPEC_LABELS if model['specs'].get(key)]
+    specs = [(label_text, f"₹{model['specs'][key]:,} onwards" if key == 'price_from' else model['specs'][key])
+             for key, label_text in SPEC_LABELS if model['specs'].get(key)]
     spec_table = ('<table class="spec-table"><caption>Specifications</caption><tbody>'
                   + ''.join(f'<tr><th scope="row">{esc(k)}</th><td>{esc(v)}</td></tr>' for k, v in specs)
                   + '</tbody></table>') if specs else ''
@@ -490,32 +645,18 @@ def build_product(model):
         '<section class="container product-support"><div><h2>Need help choosing?</h2><p>Share your water source and budget. We’ll discuss suitable options.</p>'
         f'<a class="text-link" href="{url("contact")}">Ask our team →</a></div>'
         '<div><h2>Already have this model?</h2><p>Tell us about filter replacement or repair needs.</p>'
-        f'<a class="text-link" href="{url("service")}?model={quote(name)}">Request service →</a></div></section>'
+        f'<a class="text-link" href="{url("service")}?model={quote(name)}">Request service →</a> '
+        f'<a class="text-link" href="{url("water-filter-replacement")}">Filter replacement →</a></div></section>'
         f'<section class="section container"><div class="section-heading"><h2>Explore other models</h2><a class="text-link" href="{url("products")}">View collection →</a></div>'
         f'<div class="product-grid">{"".join(card(x) for x in others)}</div></section>'
         f'<dialog class="photo-dialog" aria-label="{esc(name)} enlarged photo"><button class="dialog-close" type="button" aria-label="Close photo">×</button>'
         f'<img alt="" width="750" height="1000"><p>{esc(name)}</p></dialog>')
     crumbs = breadcrumb_schema([('Home', '/'), ('Water purifiers', url('products')), (name, url(f'products/{slug}'))])
-    layout(f'products/{slug}', f'{name} water purifier in Avancha',
-           f'{name} water purifier ({finish.lower()} finish) at SR Aqua Water Purifiers, Avancha. '
-           f'Ask for the price, specifications, warranty and installation on WhatsApp or call {SHOP["phone_display"]}.',
-           content, 'products', extra_schema=[crumbs])
-
-
-def build_service():
-    service = intro('SERVICE & REPAIR', 'Let’s get your purifier working well.',
-                    'Request help with filter replacement, water leakage, low flow, or another issue. We’ll confirm availability and charges before arranging service.',
-                    'ఫిల్టర్ మార్పు, లీకేజ్, నీరు తక్కువగా రావడం వంటి సమస్యలకు మమ్మల్ని సంప్రదించండి.') + (
-        '<section class="container form-layout"><div class="service-explainer"><h2>How to request service</h2><ol class="numbered-list">'
-        '<li><strong>Tell us the issue</strong><p>Include your purifier model and locality if you know them.</p></li>'
-        '<li><strong>Add a photo in WhatsApp</strong><p>A photo of the purifier and the problem can help us understand your request.</p></li>'
-        '<li><strong>Confirm the visit</strong><p>Our team will discuss availability, charges, and any required parts.</p></li></ol>'
-        f'<div class="call-card"><span>Prefer to speak with us?</span><a href="{CALL}">{SHOP["phone_display"]} ↗</a><p lang="te">సర్వీస్ కోసం మమ్మల్ని సంప్రదించండి</p></div></div>'
-        f'{contact_form(True)}</section>'
-        f'<section class="section container faq-section"><div>{eyebrow("SERVICE QUESTIONS")}<h2>Know what to expect.</h2></div>{faq()}</section>')
-    layout('service', 'Water purifier service & repair in Avancha',
-           'Request purifier filter replacement, repair, or maintenance from SR Aqua in Avancha, Thimmajipet. Confirm availability and charges on WhatsApp.',
-           service, 'service')
+    schema = [crumbs] + ([product_schema(model)] if model['specs'].get('price_from') else [])
+    layout(f'products/{slug}', f'{name} Water Purifier, Price on Request, Avancha',
+           f'{name} water purifier ({finish.lower()} finish) at SR Aqua, Avancha, Nagarkurnool. '
+           f'Ask the price, specs, warranty and installation on WhatsApp or call {SHOP["phone_display"]}.',
+           content, 'products', extra_schema=schema)
 
 
 def build_about():
@@ -525,7 +666,7 @@ def build_about():
               'alt="SR Aqua Water Purifiers banner: all types of water purifiers and chimneys, sales and service. Proprietor Gangula Ravinder Reddy, '
               'cell 9397886776 and 9848687801, Avancha, Thimmajipet, Nagarkurnool.">'
               '<figcaption>Our shop banner: water purifiers and chimneys, sales and service.</figcaption></figure></section>')
-    about = intro('ABOUT SR AQUA', 'A local shop you can call or visit.',
+    about = breadcrumbs([('Home', '/'), ('About us', url('about'))]) + intro('ABOUT SR AQUA', 'A local shop you can call or visit.',
                   'We sell water purifiers and kitchen chimneys. We also help with filter changes and repairs in Avancha, Thimmajipet, Nagarkurnool.') + (
         '<section class="container about-grid"><div class="about-mark about-brand">'
         + logo_art('SR Aqua Water Purifiers — blue water droplet with SR initials and aqua waves', sizes='(max-width: 760px) 306px, 340px')
@@ -540,9 +681,9 @@ def build_about():
         f'<a href="{url("service")}"><span>02</span><h3>Filter change & repair</h3><p>Tell us what problem your purifier has.</p><b>Request service →</b></a>'
         f'<a href="{url("chimneys")}"><span>03</span><h3>Kitchen chimneys</h3><p>Ask about chimney sales and service.</p><b>Ask about chimneys →</b></a>'
         '</div></section>')
-    layout('about', 'About our Avancha shop',
+    layout('about', 'About Our Shop in Avancha, Thimmajipet',
            f'Meet SR Aqua Water Purifiers and proprietor {SHOP["proprietor"]}. Water purifier and kitchen chimney sales and service in Avancha, Thimmajipet, Nagarkurnool.',
-           about, 'about')
+           about, 'about', extra_schema=[breadcrumb_schema([('Home', '/'), ('About us', url('about'))])])
 
 
 def build_contact():
@@ -555,7 +696,7 @@ def build_contact():
         hours = '<dt>Before you visit</dt><dd>Call or message to confirm opening hours before visiting.</dd>'
         hours_button = button('Ask about opening hours', wa_text(
             'Hello SR Aqua Water Purifiers! I would like to visit your shop. Please share your opening hours.'), True)
-    contact = intro('VISIT & CONTACT', 'Talk to SR Aqua.', 'Ask about a model, get a quotation, or plan a visit to our shop.') + (
+    contact = breadcrumbs([('Home', '/'), ('Contact', url('contact'))]) + intro('VISIT & CONTACT', 'Talk to SR Aqua.', 'Ask about a model, get a quotation, or plan a visit to our shop.') + (
         f'<section class="container form-layout"><div class="shop-details"><h2>{SHOP["name"]}</h2><p lang="te">{SHOP["name_te"]}</p><dl>'
         f'<dt>Find us</dt><dd>{address_html()}<p lang="te">అవంచ గ్రామం, తిమ్మాజిపేట మండలం,<br>నాగర్‌కర్నూల్ జిల్లా, తెలంగాణ</p></dd>'
         f'<dt>Call or WhatsApp</dt><dd><a href="{CALL}">{SHOP["phone_display"]}</a></dd>'
@@ -563,31 +704,295 @@ def build_contact():
         f'<dt>Proprietor</dt><dd>{SHOP["proprietor"]}</dd>{hours}</dl>{hours_button}'
         f'<a class="area-map text-link" href="{DIRECTIONS_URL}" target="_blank" rel="noopener noreferrer">Get directions to our shop ↗<br><span lang="te">మా దుకాణానికి దారి చూడండి ↗</span></a>'
         f'<a class="area-map text-link" href="{MAP_URL}" target="_blank" rel="noopener noreferrer">See the shop on Google Maps ↗</a>'
+        f'<a class="area-map text-link" href="{url("service-areas")}">Areas we serve →</a>'
         f'</div>{contact_form()}</section>')
-    layout('contact', 'Contact & shop details',
-           f'Call SR Aqua on {SHOP["phone"][3:]} or {SHOP["phone2"][3:]}. Shop in Avancha, Thimmajipet, Nagarkurnool. Enquire about products, service, and visiting hours.',
-           contact, 'contact')
+    layout('contact', 'Contact: Phone, WhatsApp & Directions',
+           f'Call SR Aqua Water Purifiers on {SHOP["phone"][3:]} or {SHOP["phone2"][3:]}. Shop in Avancha, Thimmajipet, Nagarkurnool, Telangana. '
+           'Ask about purifiers, RO service and chimneys.',
+           contact, 'contact', extra_schema=[breadcrumb_schema([('Home', '/'), ('Contact', url('contact'))])])
+
+
+def service_page(key, kicker, h1, lead, lead_te, body, faq_items, title, description, crumb, active='service'):
+    """A service page: breadcrumbs, intro, body, FAQ, with Breadcrumb, Service and FAQPage data."""
+    trail = [('Home', '/'), (crumb, url(key))]
+    content = breadcrumbs(trail) + intro(kicker, h1, lead, lead_te) + body
+    schema = [breadcrumb_schema(trail), service_schema(key, description)]
+    if faq_items:
+        content += faq_section('QUESTIONS', 'Good to know.', faq_items)
+        schema.append(faq_schema(faq_items))
+    layout(key, title, description, content, active, extra_schema=schema)
+
+
+def prose(*blocks):
+    return '<section class="container prose seo-prose">' + ''.join(blocks) + '</section>'
+
+
+def bullets(items):
+    return '<ul>' + ''.join(f'<li><strong>{esc(a)}</strong> {esc(b)}</li>' for a, b in items) + '</ul>'
+
+
+SERVICE_LINKS = [
+    ('Filter & membrane replacement', '/water-filter-replacement', 'Sediment, carbon, RO membrane, UV'),
+    ('Purifier repair', '/service', 'Low flow, leaks, noise, taste'),
+    ('Installation', '/water-purifier-installation', 'New purifiers and house moves'),
+    ('RO, UV or UF?', '/choose-water-purifier', 'Which purifier suits your water'),
+    ('Kitchen chimneys', '/chimneys', 'Sales, installation and repair'),
+    ('Areas we serve', '/service-areas', 'Avancha and nearby towns'),
+]
+
+
+def links_except(path):
+    return [link for link in SERVICE_LINKS if link[1] != path][:4]
+
+
+FAQ_FILTER = [
+    ('How often should RO filters be changed?',
+     'It depends on your water and how much you use. Many makers suggest changing the sediment and carbon filters about every 6 to 12 months '
+     'and the RO membrane less often. Check your purifier’s manual, or ask us to look at it.'),
+    ('Is a “candle” the same as a filter?',
+     'Yes. Many people call the filter cartridges “candles”. Tell us what your purifier has, or send a photo, and we will identify the right ones.'),
+    ('Will a new membrane fix low water flow?',
+     'Sometimes. Low flow can also come from a blocked sediment filter, low inlet pressure or a pump problem, so we check before replacing parts.'),
+]
+FAQ_INSTALL = [
+    ('Is installation included in the price?',
+     'It depends on the model and quotation. We confirm installation charges and any extra fittings with you before you buy.'),
+    ('What happens to the RO reject water?',
+     'RO purifiers send part of the water to a drain. Many families collect it for washing utensils, mopping or watering plants. Ask us how to route it in your kitchen.'),
+]
+FAQ_GUIDE = [
+    ('Do I need RO for borewell water?',
+     'Usually, yes. Borewell water often has high TDS or hardness, and in parts of Telangana high fluoride. A TDS reading confirms it.'),
+    ('Is RO a bad idea for low-TDS water?',
+     'RO on water that is already low in TDS removes more minerals than needed and wastes water. A purifier with a TDS controller or mineral cartridge, '
+     'or a UV or UF purifier, can suit such water better.'),
+    ('What is a safe TDS level?',
+     'India’s drinking water standard, IS 10500, sets 500 mg per litre as the acceptable limit and 2,000 mg per litre as the permissible limit when no other source is available.'),
+]
+FAQ_TE = [
+    ('ధర ముందే తెలుసుకోవచ్చా?',
+     'అవును. వాట్సాప్‌లో మోడల్ పేరు పంపండి లేదా కాల్ చేయండి. ధర, ఇన్‌స్టాలేషన్, వారంటీ వివరాలు చెబుతాము.'),
+    ('వేరే చోట కొన్న ప్యూరిఫైయర్ రిపేర్ చేస్తారా?',
+     'బ్రాండ్, మోడల్ చెప్పి, ఫోటో వాట్సాప్ చేయండి. సర్వీస్ చేయగలమో లేదో, ఎంత ఖర్చవుతుందో ముందే చెబుతాము.'),
+    ('ఫిల్టర్లు ఎంత కాలానికి ఒకసారి మార్చాలి?',
+     'మీ నీరు, వాడకాన్ని బట్టి మారుతుంది. చాలా కంపెనీలు సెడిమెంట్, కార్బన్ ఫిల్టర్లను సుమారు 6 నుండి 12 నెలలకు ఒకసారి మార్చమని సూచిస్తాయి. ఆర్‌ఓ మెంబ్రేన్ ఎక్కువ కాలం పనిచేస్తుంది.'),
+]
+
+
+def build_service():
+    body = (
+        '<section class="container form-layout"><div class="service-explainer"><h2>How to request service</h2><ol class="numbered-list">'
+        '<li><strong>Tell us the issue</strong><p>Include your purifier brand, model and village if you know them.</p></li>'
+        '<li><strong>Add a photo in WhatsApp</strong><p>A photo of the purifier and the problem helps us understand your request.</p></li>'
+        '<li><strong>Confirm the visit</strong><p>We discuss availability, charges and any parts needed before the visit.</p></li></ol>'
+        f'<div class="call-card"><span>Prefer to speak with us?</span><a href="{CALL}">{SHOP["phone_display"]} ↗</a><p lang="te">సర్వీస్ కోసం మమ్మల్ని సంప్రదించండి</p></div></div>'
+        f'{contact_form(True)}</section>'
+        + prose('<h2>Common water purifier problems</h2>'
+                '<p>These are the problems people call us about most, and what they often point to. We check before replacing any part.</p>'
+                + bullets([
+                    ('No water, or very slow water.', 'Often a blocked sediment filter, a worn RO membrane, low inlet pressure or a pump fault.'),
+                    ('Water leaking.', 'Usually a loose or cracked pipe fitting, a filter housing or the storage tank.'),
+                    ('Pump noise, or the purifier never stops running.', 'Can point to a pressure switch, float or valve problem.'),
+                    ('Bad taste or smell, or a higher TDS reading.', 'The filters or membrane are usually due, or the UV lamp has failed.'),
+                    ('Purifier does not switch on.', 'Power supply, adapter or a control fault.'),
+                ])
+                + f'<p>Filters due? See <a href="{url("water-filter-replacement")}">filter and RO membrane replacement</a>. '
+                  'Ask us whether an annual maintenance plan (AMC) is available for your purifier.</p>')
+        + related(links_except('/service')))
+    service_page('service', 'WATER PURIFIER SERVICE', 'Water purifier repair and RO service.',
+                 'Is your purifier giving less water, leaking or tasting different? Tell us the problem. We confirm availability and charges '
+                 'before arranging a visit in and around Avancha, Thimmajipet.',
+                 'వాటర్ ప్యూరిఫైయర్ రిపేర్, ఆర్‌ఓ సర్వీస్, ఫిల్టర్ మార్పు కోసం మమ్మల్ని సంప్రదించండి. నీరు తక్కువగా రావడం, లీకేజ్, రుచిలో తేడా వంటి సమస్యలకు కాల్ చేయండి.',
+                 body, FAQ_SERVICE, 'RO Water Purifier Repair & Service in Avancha',
+                 'Water purifier and RO repair in Avancha, Thimmajipet, Nagarkurnool: low flow, leaks, noise, bad taste. '
+                 f'Charges confirmed before the visit. Call {SHOP["phone_display"]}.', 'Service & repair')
+
+
+def build_filter_replacement():
+    body = (
+        prose('<h2>What gets replaced</h2>'
+              + bullets([
+                  ('Sediment filter.', 'Stops sand, rust and mud. It clogs first, especially with borewell water.'),
+                  ('Carbon filters.', 'Remove chlorine, bad taste and smell, before and after the membrane.'),
+                  ('RO membrane.', 'Removes dissolved salts (TDS), hardness and fluoride. It lasts longer than the other filters.'),
+                  ('UV lamp or UF membrane.', 'Deal with germs. A UV lamp can fail while the purifier still looks fine.'),
+                  ('Mineral or alkaline cartridge.', 'Fitted in some purifiers to add minerals back after RO.'),
+              ])
+              + '<h2>Signs your filters are due</h2>'
+              + bullets([
+                  ('The tank fills slowly', 'or the flow from the tap has dropped.'),
+                  ('The water tastes or smells different', 'from usual.'),
+                  ('A TDS meter shows a rising reading', 'compared with when the purifier was new.'),
+                  ('The filter-change light is on,', 'or it has been more than a year since the last change.'),
+              ])
+              + '<h2>Send us these details</h2>'
+              '<p>Your purifier’s brand and model, a photo of the filters, when they were last changed, and your village. '
+              'We will confirm the right filters and the charge before we visit.</p>')
+        + f'<section class="container offline-actions"><div class="actions">'
+          f'{button("Request a filter change", url("service") + "?issue=Filter%20replacement")}'
+          f'{button("Call " + SHOP["phone_display"], CALL, True)}</div></section>'
+        + related(links_except('/water-filter-replacement')))
+    service_page('water-filter-replacement', 'FILTER REPLACEMENT', 'Water filter and RO membrane replacement.',
+                 'Purifiers need new filters from time to time to keep the water clean and the flow steady. Tell us your purifier’s brand '
+                 'and model and we will confirm the right filters and the charge.',
+                 'ఫిల్టర్ (క్యాండిల్), ఆర్‌ఓ మెంబ్రేన్, UV ల్యాంప్ మార్పు కోసం మీ ప్యూరిఫైయర్ బ్రాండ్, మోడల్ చెప్పండి.',
+                 body, FAQ_FILTER, 'RO Filter & Membrane Replacement in Avancha',
+                 'RO filter, candle, membrane and UV lamp replacement for home water purifiers in Avancha, Thimmajipet, Nagarkurnool. '
+                 f'Call or WhatsApp {SHOP["phone_display"]}.', 'Filter replacement')
+
+
+def build_installation():
+    body = (
+        prose('<h2>What your kitchen needs</h2>'
+              + bullets([
+                  ('A wall spot', 'near the kitchen tap, away from the stove and direct sunlight.'),
+                  ('A water inlet:', 'the line from your overhead tank or tap.'),
+                  ('A power socket nearby,', 'for RO and UV purifiers.'),
+                  ('A drain for RO reject water.', 'Collect it for washing, mopping or plants rather than wasting it.'),
+              ])
+              + '<h2>Moving house?</h2>'
+              '<p>Ask us about removing your purifier carefully and fitting it again at your new house.</p>'
+              '<h2>Send us these details</h2>'
+              '<p>A photo of the wall where the purifier will go, your water source (borewell, tank or Mission Bhagiratha tap) and the purifier model. '
+              'We confirm installation charges and any extra fittings with your quotation.</p>')
+        + f'<section class="container offline-actions"><div class="actions">'
+          f'{button("Ask about installation", wa_text("Hello SR Aqua Water Purifiers! I would like a water purifier installed. Please share the details and charges."))}'
+          f'{button("See water purifiers", url("products"), True)}</div></section>'
+        + related(links_except('/water-purifier-installation')))
+    service_page('water-purifier-installation', 'INSTALLATION', 'Water purifier installation.',
+                 'Buying a purifier, or moving one to a new house? Here is what a good installation needs, and what to send us so we can confirm the charges.',
+                 'కొత్త వాటర్ ప్యూరిఫైయర్ ఇన్‌స్టాలేషన్, ఇల్లు మారినప్పుడు తీసి మళ్లీ అమర్చడం గురించి మమ్మల్ని అడగండి.',
+                 body, FAQ_INSTALL, 'Water Purifier Installation in Avancha',
+                 'Water purifier installation in Avancha, Thimmajipet, Nagarkurnool: what your kitchen needs, moving house, and charges confirmed '
+                 f'with your quotation. Call {SHOP["phone_display"]}.', 'Installation', active='products')
+
+
+def build_guide():
+    trail = [('Home', '/'), ('Buying guide', url('choose-water-purifier'))]
+    content = breadcrumbs(trail) + intro(
+        'BUYING GUIDE', 'RO, UV or UF: which water purifier do you need?',
+        'The right purifier depends on your water, not on the advert. Here is a simple way to decide, written for homes around Nagarkurnool and Mahabubnagar.',
+        'బోర్ నీరు, మిషన్ భగీరథ నీరు: మీ నీటికి ఏ వాటర్ ప్యూరిఫైయర్ సరైనదో తెలుసుకోండి.') + prose(
+        '<h2>Start with your water source</h2>'
+        + bullets([
+            ('Borewell water.', 'Often high in dissolved salts (TDS) and hardness, and in parts of Telangana in fluoride. An RO purifier is usually needed.'),
+            ('Mission Bhagiratha or other treated tap water.', 'Already treated and usually lower in TDS. A UV or UF purifier may be enough, as long as your storage tank is clean.'),
+            ('Both, or you are not sure.', 'An RO purifier with a TDS controller or mineral cartridge handles both kinds of water.'),
+        ])
+        + '<h2>What TDS tells you</h2>'
+        '<p>TDS (total dissolved solids) is the amount of salts and minerals dissolved in water, measured in mg per litre (ppm). '
+        'India’s drinking water standard, IS 10500, sets 500 mg per litre as the acceptable limit and 2,000 as the permissible limit when no other source is available. '
+        'Above about 500, RO is usually advised. On water that is already low in TDS, RO removes more than needed and wastes water.</p>'
+        '<h2>RO, UV and UF in one line each</h2>'
+        + bullets([
+            ('RO (reverse osmosis):', 'pushes water through a very fine membrane. Removes dissolved salts, hardness, fluoride and most germs. Needs electricity and sends some water to the drain.'),
+            ('UV (ultraviolet):', 'kills bacteria and viruses with UV light. Does not remove salts or chemicals. Needs electricity and clear water.'),
+            ('UF (ultrafiltration):', 'a membrane that removes bacteria and cloudiness without electricity. Does not remove dissolved salts.'),
+        ])
+        + '<p>Many home purifiers combine them, for example RO + UV + UF.</p>'
+        '<h2>Before you buy, also ask about</h2>'
+        + bullets([
+            ('Tank size', 'for your family and how often the power goes off.'),
+            ('Warranty and filter costs,', 'not only the purifier price.'),
+            ('Service nearby.', 'A purifier is only as good as its next filter change.'),
+        ])
+        + f'<p>Not sure about your water? Call us on <a href="{CALL}">{SHOP["phone_display"]}</a> with your water source, or ask whether we can check its TDS. '
+          f'Then see <a href="{url("products")}">our water purifier models</a>.</p>') + related(links_except('/choose-water-purifier'))
+    content += faq_section('QUESTIONS', 'Good to know.', FAQ_GUIDE)
+    layout('choose-water-purifier', 'RO, UV or UF? Choosing a Water Purifier in Telangana',
+           'Borewell or Mission Bhagiratha water? How to choose between RO, UV and UF purifiers, what TDS means, and what to ask before you buy. From SR Aqua, Avancha.',
+           content, 'products', extra_schema=[breadcrumb_schema(trail), faq_schema(FAQ_GUIDE)])
+
+
+def build_areas():
+    trail = [('Home', '/'), ('Areas we serve', url('service-areas'))]
+    served = ''.join(f'<li><strong>{esc(p)}</strong> <span lang="te">{esc(PLACE_TE.get(p, ""))}</span></li>' for p in SHOP['area_served'])
+    nearby = ''.join(f'<li><strong>{esc(name)}</strong> <span lang="te">{esc(te)}</span>, {esc(note)}</li>'
+                     for name, te, note in NEARBY if name not in SHOP['area_served'])
+    content = breadcrumbs(trail) + intro(
+        'AREAS WE SERVE', 'Water purifier sales and service around Avancha.',
+        f'SR Aqua is in Avancha village, Thimmajipet mandal, Nagarkurnool district, between Jadcherla and Nagarkurnool. '
+        'Here is where we visit, and how to check whether we can come to you.',
+        'మా షాప్ అవంచ గ్రామం, తిమ్మాజిపేట మండలం, నాగర్‌కర్నూల్ జిల్లాలో ఉంది. మేము మీ ఊరికి రాగలమో కాల్ చేసి తెలుసుకోండి.') + prose(
+        f'<h2>Our shop</h2><p>{address_html()}. <a href="{DIRECTIONS_URL}" target="_blank" rel="noopener noreferrer">Get directions ↗</a></p>'
+        f'<h2>Places we visit</h2><ul>{served}</ul>'
+        + (f'<h2>Nearby towns</h2><p>If you live in or around one of these towns, call us with your village and the problem. '
+           f'We will tell you whether we can visit and what it will cost.</p><ul>{nearby}</ul>' if nearby else '')
+        + f'<p>Call <a href="{CALL}">{SHOP["phone_display"]}</a> or <a href="{CALL2}">{SHOP["phone2_display"]}</a>, '
+          f'or <a href="{wa_text("Hello SR Aqua Water Purifiers! Can you visit my village? My village is: ")}">send your village on WhatsApp</a>.</p>'
+    ) + related(links_except('/service-areas'), 'Our services')
+    layout('service-areas', 'Water Purifier Service Areas: Avancha, Nagarkurnool',
+           'SR Aqua, Avancha (Thimmajipet mandal): water purifier sales and RO service near Jadcherla, Nagarkurnool, '
+           'Mahabubnagar and Kalwakurthy. Call to check your village.',
+           content, 'contact', extra_schema=[breadcrumb_schema(trail)])
+
+
+def build_telugu():
+    services = [
+        ('వాటర్ ప్యూరిఫైయర్ అమ్మకాలు', 'మోడళ్లు చూసి ధర అడగండి', url('products')),
+        ('ఆర్‌ఓ ఫిల్టర్ (క్యాండిల్) & మెంబ్రేన్ మార్పు', 'సెడిమెంట్, కార్బన్, మెంబ్రేన్, UV', url('water-filter-replacement')),
+        ('ప్యూరిఫైయర్ రిపేర్', 'నీరు రాకపోవడం, లీకేజ్, రుచిలో తేడా', url('service')),
+        ('ప్యూరిఫైయర్ ఇన్‌స్టాలేషన్', 'కొత్త ప్యూరిఫైయర్, ఇల్లు మారినప్పుడు', url('water-purifier-installation')),
+        ('కిచెన్ చిమ్నీలు', 'అమ్మకాలు, ఇన్‌స్టాలేషన్ & రిపేర్', url('chimneys')),
+    ]
+    cards = ''.join(f'<a href="{href}"><strong>{esc(a)}</strong><small>{esc(b)} · <span lang="en">English</span></small></a>'
+                    for a, b, href in services)
+    places = ', '.join(te for _name, te, _note in NEARBY)
+    wa_te = wa_text('నమస్కారం ఎస్.ఆర్ ఆక్వా! నాకు వాటర్ ప్యూరిఫైయర్ గురించి వివరాలు కావాలి.')
+    content = intro('ఎస్.ఆర్ ఆక్వా · అవంచ', 'వాటర్ ప్యూరిఫైయర్ అమ్మకాలు, ఆర్‌ఓ సర్వీస్ & రిపేర్.',
+                    f'{SHOP["name_te"]}: అవంచ గ్రామం, తిమ్మాజిపేట మండలం, నాగర్‌కర్నూల్ జిల్లా. కొత్త వాటర్ ప్యూరిఫైయర్, ఫిల్టర్ మార్పు, '
+                    'రిపేర్ మరియు కిచెన్ చిమ్నీల కోసం కాల్ లేదా వాట్సాప్ చేయండి.') + (
+        f'<section class="container offline-actions"><div class="actions">{button("కాల్ " + SHOP["phone_display"], CALL)}'
+        f'{button("వాట్సాప్ చేయండి", wa_te, True)}</div></section>'
+        f'<section class="container related-links"><h2>మా సేవలు</h2><div>{cards}</div></section>'
+        + prose('<h2>ఏ ప్యూరిఫైయర్ కొనాలి?</h2>'
+                '<p>బోర్ నీటిలో సాధారణంగా TDS (కరిగిన లవణాలు) ఎక్కువగా ఉంటాయి, కాబట్టి ఆర్‌ఓ ప్యూరిఫైయర్ అవసరం అవుతుంది. '
+                'మిషన్ భగీరథ నీరు ముందే శుద్ధి చేయబడుతుంది; దానికి UV లేదా UF సరిపోవచ్చు. మీ నీటికి ఏది సరైనదో మాతో మాట్లాడండి.</p>'
+                f'<h2>మా షాప్</h2><p>అవంచ గ్రామం, తిమ్మాజిపేట మండలం, నాగర్‌కర్నూల్ జిల్లా, తెలంగాణ {SHOP["postal_code"] or ""}<br>'
+                f'యజమాని: {SHOP["proprietor_te"]}<br>ఫోన్: <a href="{CALL}">{SHOP["phone_display"]}</a>, <a href="{CALL2}">{SHOP["phone2_display"]}</a><br>'
+                f'<a href="{DIRECTIONS_URL}" target="_blank" rel="noopener noreferrer">దారి చూడండి ↗</a></p>'
+                f'<h2>దగ్గరి ప్రాంతాలు</h2><p>{places} పరిసర గ్రామాల వారు: మేము మీ ఊరికి రాగలమో కాల్ చేసి తెలుసుకోండి.</p>')
+        + faq_section('ప్రశ్నలు', 'తరచుగా అడిగే ప్రశ్నలు', FAQ_TE))
+    layout('te', 'వాటర్ ప్యూరిఫైయర్ అమ్మకాలు & ఆర్‌ఓ సర్వీస్, అవంచ',
+           'అవంచ, తిమ్మాజిపేట, నాగర్‌కర్నూల్: వాటర్ ప్యూరిఫైయర్ అమ్మకాలు, ఆర్‌ఓ ఫిల్టర్ మార్పు, రిపేర్, కిచెన్ చిమ్నీలు. '
+           f'కాల్ లేదా వాట్సాప్: {SHOP["phone_display"]}.',
+           content, 'index', extra_schema=[faq_schema(FAQ_TE)], lang='te')
 
 
 def build_chimneys():
     chimney_url = wa_text('Hello SR Aqua Water Purifiers! I am interested in a kitchen chimney. Please share available models, pricing, and installation details.')
-    chimneys = intro('KITCHEN CHIMNEYS', 'Chimney sales & service.',
-                     'Speak with our shop about a new kitchen chimney or service for your existing appliance.',
-                     'కొత్త కిచెన్ చిమ్నీ లేదా చిమ్నీ రిపేర్ కోసం మమ్మల్ని సంప్రదించండి.') + (
+    body = (
         '<section class="container chimney-grid"><article><span class="large-number">01</span><h2>Looking for a new chimney?</h2>'
-        '<p>Share your kitchen layout, preferred size, and budget. We’ll discuss available options and installation details.</p>'
+        '<p>Share your kitchen layout, stove size and budget. We’ll discuss available options and installation details.</p>'
         f'{button("Enquire about chimneys", chimney_url)}</article>'
         '<article><span class="large-number">02</span><h2>Need chimney service?</h2>'
-        '<p>Tell us the brand, model, and issue. Add a photo on WhatsApp so we can discuss the next step.</p>'
+        '<p>Tell us the brand, model and issue. Add a photo on WhatsApp so we can discuss the next step.</p>'
         f'{button("Request chimney service", url("service") + "?issue=Kitchen%20chimney%20service%20%2F%20repair", True)}</article></section>'
-        '<section class="container chimney-checklist"><h2>Helpful details to send us</h2><ul>'
-        '<li>The width of your stove or hob, and how many burners it has</li>'
-        '<li>A photo of the wall where the chimney will go</li>'
-        '<li>For service: the chimney brand, model, and what is wrong</li></ul></section>'
-        '<div class="container info-note"><p>Contact the shop for current models, specifications, prices, and service availability.</p></div>')
-    layout('chimneys', 'Kitchen chimney sales & service in Avancha',
-           'Ask SR Aqua in Avancha, Thimmajipet about kitchen chimney models, prices, installation, and repair services.',
-           chimneys, 'chimneys')
+        + prose('<h2>Choosing a kitchen chimney</h2>'
+                + bullets([
+                    ('Size:', 'at least as wide as your stove, usually 60 cm or 90 cm.'),
+                    ('Suction power', '(in m³/hr): more suction suits frequent frying and tadka.'),
+                    ('Filter type:', 'baffle filters handle oil and spices well; auto-clean chimneys collect oil in a cup.'),
+                    ('Ducted or ductless:', 'a duct to the outside removes smoke and heat better, but needs a wall opening.'),
+                ])
+                + '<h2>Common chimney problems</h2>'
+                + bullets([
+                    ('Weak suction.', 'Usually clogged filters or a blocked duct.'),
+                    ('Oil dripping', 'from the filters or the hood.'),
+                    ('Loud noise or vibration', 'from the motor or fan.'),
+                    ('Auto-clean, lights or buttons not working.', '')
+                ])
+                + '<h2>Helpful details to send us</h2><ul>'
+                '<li>The width of your stove or hob, and how many burners it has</li>'
+                '<li>A photo of the wall where the chimney will go</li>'
+                '<li>For service: the chimney brand, model and what is wrong</li></ul>')
+        + related(links_except('/chimneys')))
+    service_page('chimneys', 'KITCHEN CHIMNEYS', 'Kitchen chimney sales, installation and repair.',
+                 'Speak with our shop about a new kitchen chimney, installation, cleaning or repair for the one you have.',
+                 'కొత్త కిచెన్ చిమ్నీ, ఇన్‌స్టాలేషన్ లేదా చిమ్నీ రిపేర్ కోసం మమ్మల్ని సంప్రదించండి.',
+                 body, FAQ_CHIMNEY, 'Kitchen Chimney Sales & Repair in Avancha, Nagarkurnool',
+                 'Kitchen chimney sales, installation, cleaning and repair in Avancha, Thimmajipet, Nagarkurnool. Ask about models, prices and service '
+                 f'on {SHOP["phone_display"]}.', 'Kitchen chimneys', active='chimneys')
 
 
 def build_privacy():
@@ -693,8 +1098,37 @@ def build_sitemap():
     (OUT / 'sitemap.xml').write_text(
         f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>\n',
         encoding='utf-8')
-    (OUT / 'robots.txt').write_text(f'User-agent: *\nAllow: /\nSitemap: {BASE}/sitemap.xml\n', encoding='utf-8')
+    (OUT / 'robots.txt').write_text(ROBOTS.format(base=BASE), encoding='utf-8')
     return keys
+
+
+ROBOTS = '''# robots.txt for {base}
+# Generated by scripts/build_site.py.
+#
+# Every page and every CSS, JS and image file is open to all search engines,
+# because Google needs the CSS and JS to see the page the way a phone does.
+# Pages that must stay out of search results (404, offline) carry
+# <meta name="robots" content="noindex"> instead of a Disallow line here:
+# a Disallow would stop Google from reading that noindex tag.
+User-agent: *
+Allow: /
+
+Sitemap: {base}/sitemap.xml
+'''
+
+
+def build_redirects():
+    """Permanent (301) redirects from old .html addresses to the clean URLs.
+
+    Cloudflare's own html_handling answers /contact.html with a temporary 307. A
+    _redirects rule runs before that, so search engines get a permanent 301 and
+    move any old links' value to the clean address.
+    """
+    lines = ['# Generated by scripts/build_site.py. 301 = permanent.', '/index.html / 301', '/index / 301']
+    for key, indexable in PAGES:
+        if indexable and key != 'index':
+            lines.append(f'/{key}.html {url(key)} 301')
+    (OUT / '_redirects').write_text('\n'.join(lines) + '\n', encoding='utf-8')
 
 
 def main():
@@ -703,6 +1137,11 @@ def main():
     for model in MODELS:
         build_product(model)
     build_service()
+    build_filter_replacement()
+    build_installation()
+    build_guide()
+    build_areas()
+    build_telugu()
     build_about()
     build_contact()
     build_chimneys()
@@ -712,6 +1151,7 @@ def main():
     build_manifest()
     build_service_worker()
     keys = build_sitemap()
+    build_redirects()
     print(f'Built {len(PAGES)} pages ({len(keys)} in the sitemap), manifest.webmanifest and sw.js')
 
 

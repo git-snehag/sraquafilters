@@ -2399,3 +2399,84 @@ footer {
     font-size: 13px;
   }
 }
+
+/* SEO content pages: lists in prose, related-page links, buying-guide band. */
+.seo-prose {
+  padding-bottom: 40px;
+}
+.seo-prose ul {
+  margin: 0 0 26px;
+  padding-left: 20px;
+  font-size: 15px;
+  line-height: 1.7;
+}
+.seo-prose li {
+  margin-bottom: 8px;
+}
+.seo-prose li strong {
+  color: var(--deep);
+}
+.related-links {
+  padding-block: 20px 60px;
+}
+.related-links h2 {
+  font-size: 24px;
+  margin-bottom: 18px;
+}
+.related-links > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+.related-links a {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--cream);
+}
+.related-links a:hover {
+  border-color: var(--green);
+}
+.related-links strong {
+  color: var(--deep);
+}
+.related-links small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.guide-band {
+  padding-block: 10px 30px;
+}
+.guide-band p {
+  max-width: 640px;
+  margin: 14px 0;
+}
+.topbar span a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 760px) {
+  .related-links {
+    padding-block: 10px 40px;
+  }
+  .seo-prose ul {
+    font-size: 14px;
+  }
+}
+
+/* Telugu needs normal letter spacing and more line height for vowel signs and
+   conjuncts; the tight Latin heading settings clip and crowd them. */
+:lang(te) h1,
+:lang(te) h2,
+:lang(te) h3,
+h1:lang(te),
+h2:lang(te) {
+  letter-spacing: 0;
+  line-height: 1.35;
+}
+html:lang(te) .page-intro h1 {
+  font-size: clamp(30px, 4vw, 52px);
+}
