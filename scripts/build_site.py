@@ -7,7 +7,8 @@ data, the WhatsApp links, the web-app manifest, the offline page, the service
 worker and the sitemap are all generated from them.
 
 Edited by hand (not generated): dist/style.css, dist/app.js, dist/config.js,
-dist/_headers, and the images in dist/assets/ (see scripts/make_images.py).
+dist/_headers, and the images in dist/assets/ (see scripts/make_images.py and
+scripts/make_water_marks.py).
 """
 from pathlib import Path
 from urllib.parse import quote
@@ -128,7 +129,7 @@ FAQ_BUYING = [
      'We will discuss the available models and confirm their specifications before you decide. '
      'Our guide on choosing between RO, UV and UF explains the basics.'),
     ('Can I get the price before visiting?',
-     'Yes. Use “Request price” on any product page to ask for the current price, stock and installation details on WhatsApp, or call the shop.'),
+     'Yes. Tap “Ask price” on any model to ask for the current price, stock and installation details on WhatsApp, or call the shop.'),
     ('Do you service existing purifiers?',
      'Contact us about filter replacement, leaks, low water flow or other repair needs. Share the brand, model and your village '
      'so we can confirm service availability and charges.'),
@@ -161,7 +162,9 @@ MAP_URL = SHOP['google_business_url'] or f'https://www.google.com/maps/search/?a
 DIRECTIONS_URL = f'https://www.google.com/maps/dir/?api=1&destination={LAT_LNG}'
 SHARE_IMAGE = '/assets/sr-aqua-share-1200x630.jpg'
 LOGO_SRC = '/assets/sr-aqua-logo-v19'
-OFFLINE_PRECACHE_IMAGES = [f'{LOGO_SRC}-240.webp', f'{LOGO_SRC}-400.webp']
+LOGO_MARK = '/assets/sr-aqua-mark-v1-100.webp'  # the droplet alone, for the page header
+THEME_COLOR = '#ffffff'  # browser bar colour, matches the white page header
+OFFLINE_PRECACHE_IMAGES = [LOGO_MARK]
 
 
 # ---------------------------------------------------------------------------
@@ -196,59 +199,180 @@ def wa_text(message):
     return f"https://wa.me/{SHOP['whatsapp']}?text=" + quote(message)
 
 
-def button(label, href, secondary=False, extra=''):
-    cls = 'button secondary' if secondary else 'button'
-    return f'<a class="{cls}" href="{esc(href)}"{" " + extra if extra else ""}>{label} <span aria-hidden="true">↗</span></a>'
+TARGET_BLANK = 'target="_blank" rel="noopener noreferrer"'
+CHIMNEY_WA = wa_text('Hello SR Aqua Water Purifiers! I am interested in a kitchen chimney. '
+                     'Please share available models, pricing, and installation details.')
+HOURS_WA = wa_text('Hello SR Aqua Water Purifiers! I would like to visit your shop. Please share your opening hours.')
+TE_WA = wa_text('నమస్కారం ఎస్.ఆర్ ఆక్వా! నాకు వాటర్ ప్యూరిఫైయర్ గురించి వివరాలు కావాలి.')
+
+# Line icons, drawn once per page and reused with <use href="#i-name">.
+ICONS = {
+    'phone': '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',
+    'chat': '<path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z"/><path d="M8.5 10.5c.5 2 2.4 3.9 4.5 4.6l1.2-1.2 2 .8"/>',
+    'pin': '<path d="M20 10c0 6.2-8 12-8 12s-8-5.8-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',
+    'drop': '<path d="M12 2.7l5.7 5.6a8 8 0 1 1-11.3 0z"/><path d="M9 14a3 3 0 0 0 3 3"/>',
+    'filter': '<rect x="7" y="4" width="10" height="17" rx="3"/><path d="M10 4V2h4v2M7 9h10M7 16h10"/>',
+    'wrench': '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9l-3.8 3.8z"/>',
+    'hood': '<path d="M10 2.5h4V9h-4zM6 9h12l3.5 6.5h-19zM8 19h8M12 19v2"/>',
+    'home': '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5h4v5"/>',
+    'book': '<path d="M2 5h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 5h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/>',
+    'map': '<path d="M1 6v16l7-4 8 4 7-4V2l-7 4-8-4-7 4z"/><path d="M8 2v16M16 6v16"/>',
+    'arrow': '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    'clock': '<circle cx="12" cy="12" r="9.5"/><path d="M12 7v5l3.5 2"/>',
+    'nav': '<path d="M3 11l19-9-9 19-2-8-8-2z"/>',
+    'menu': '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    'tag': '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/>',
+    'user': '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    'check': '<path d="M20 6 9 17l-5-5"/>',
+    'expand': '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
+}
+SPRITE = ('<svg class="visually-hidden" width="0" height="0" aria-hidden="true" focusable="false"><defs>'
+          + ''.join(f'<symbol id="i-{name}" viewBox="0 0 24 24">{paths}</symbol>' for name, paths in ICONS.items())
+          + '</defs></svg>')
+
+# The icon shown on a link card, by page.
+LINK_ICONS = {'/water-filter-replacement': 'filter', '/service': 'wrench', '/water-purifier-installation': 'home',
+              '/choose-water-purifier': 'book', '/chimneys': 'hood', '/service-areas': 'map', '/products': 'drop',
+              '/contact': 'phone', '/about': 'user'}
+
+# Colour dot shown next to each model's finish (classes in style.css). A model without one shows no dot.
+SWATCH = {'aqua-era-silk': 'champagne', 'postik-p51': 'blue', 'newdrop-leo': 'dark',
+          'aqua-shine': 'copper', 'purala-supra': 'plum', 'dolphin': 'lavender'}
+
+# The three purifiers standing in the home page's opening picture.
+HERO_MODELS = ['aqua-era-silk', 'postik-p51', 'aqua-shine']
 
 
-def eyebrow(text):
-    return f'<p class="eyebrow">{text}</p>'
+def ic(name, cls='icon'):
+    return f'<svg class="{cls}" aria-hidden="true" focusable="false"><use href="#i-{name}"/></svg>'
 
 
-def intro(kicker, title, text, text_te=''):
-    te = f'<p class="intro-te" lang="te">{text_te}</p>' if text_te else ''
-    return f'<section class="page-intro container">{eyebrow(kicker)}<h1>{title}</h1><p class="lead">{text}</p>{te}</section>'
+def arrow():
+    return ic('arrow', 'icon arrow')
 
 
-def product_img(slug, name, loading='lazy', sizes='(max-width: 760px) 130px, 220px', priority=False):
+def btn(label, href, style='primary', icon='', extra=''):
+    """A large button link. style: primary (teal), wa (WhatsApp green) or line (white with a border)."""
+    return (f'<a class="btn btn-{style}" href="{esc(href)}"{" " + extra if extra else ""}>'
+            f'{ic(icon) if icon else ""}{label}</a>')
+
+
+def btn_row(*buttons):
+    return '<div class="btn-row">' + ''.join(buttons) + '</div>'
+
+
+def price_text(model):
+    price = model['specs'].get('price_from')
+    return f'From ₹{price:,}' if price else 'Price on request'
+
+
+def product_img(slug, name, loading='lazy', sizes='(max-width: 600px) 46vw, 250px', priority=False):
     src = f'/assets/products/{slug}-clean'
     extra = ' fetchpriority="high"' if priority else ''
     return (f'<img src="{src}.webp" srcset="{src}-400.webp 400w, {src}.webp 750w" sizes="{sizes}" '
             f'alt="{esc(name)} water purifier" width="750" height="1000" loading="{loading}" decoding="async"{extra}>')
 
 
-def card(model):
-    slug, name, finish = model['slug'], model['name'], model['finish']
+def swatch(model):
+    name = SWATCH.get(model['slug'])
+    return f'<span class="swatch sw-{name}" aria-hidden="true"></span>' if name else ''
+
+
+def card(model, sizes='(max-width: 600px) 46vw, 250px'):
+    slug, name = model['slug'], model['name']
     href = url(f'products/{slug}')
-    return (f'<article class="product-card" data-product="{esc(name.lower())} {esc(finish.lower())}">'
-            f'<a class="product-image" href="{href}">{product_img(slug, name)}<span class="image-link" aria-hidden="true">↗</span></a>'
-            f'<div class="product-info"><p class="product-category">WATER PURIFIER · {esc(finish.upper())}</p>'
-            f'<h3><a href="{href}">{esc(name)}</a></h3>'
-            f'<div class="card-bottom"><span>Price on enquiry</span>'
-            f'<a class="text-link" href="{href}">View model <span aria-hidden="true">→</span></a></div></div></article>')
+    return (f'<article class="card"><a class="photo" href="{href}">{product_img(slug, name, sizes=sizes)}</a>'
+            f'<div class="body"><h3><a href="{href}">{esc(name)}</a></h3>'
+            f'<p class="finish">{swatch(model)}{esc(model["finish"])}</p><p class="price">{price_text(model)}</p>'
+            f'<a class="btn btn-wa" href="{esc(wa(name))}">{ic("chat")}Ask price<span class="visually-hidden"> of {esc(name)}</span></a>'
+            f'<a class="details" href="{href}">See details<span class="visually-hidden"> of {esc(name)}</span></a></div></article>')
+
+
+def section_head(heading, te='', more='', sub=''):
+    te_html = f'<p class="te" lang="te">{te}</p>' if te else ''
+    sub_html = f'<p class="sub">{sub}</p>' if sub else ''
+    return f'<div class="section-head"><div><h2>{heading}</h2>{te_html}{sub_html}</div>{more}</div>'
 
 
 def faq(items):
-    return '<div class="faq-list">' + ''.join(
+    return '<div class="faq">' + ''.join(
         f'<details><summary>{esc(q)}</summary><p>{esc(a)}</p></details>' for q, a in items) + '</div>'
 
 
-def faq_section(kicker, heading, items):
-    return f'<section class="section container faq-section"><div>{eyebrow(kicker)}<h2>{heading}</h2></div>{faq(items)}</section>'
+def faq_section(heading, items, te=''):
+    return f'<section class="section"><div class="wrap faq-grid">{section_head(heading, te)}{faq(items)}</div></section>'
 
 
 def breadcrumbs(items):
     """Visible breadcrumb trail. items: [(name, path), ...], last item is the current page."""
     *parents, (current, _path) = items
     links = ''.join(f'<a href="{path}">{esc(name)}</a><span aria-hidden="true">/</span>' for name, path in parents)
-    return (f'<nav class="container breadcrumb" aria-label="Breadcrumb">{links}'
-            f'<span aria-current="page">{esc(current)}</span></nav>')
+    return f'<nav class="crumbs" aria-label="Breadcrumb">{links}<span aria-current="page">{esc(current)}</span></nav>'
 
 
-def related(links, heading='Related pages'):
-    """A short list of links to related pages, for internal linking."""
-    cards = ''.join(f'<a href="{href}"><strong>{esc(name)}</strong><small>{esc(note)}</small></a>' for name, href, note in links)
-    return f'<section class="container related-links"><h2>{heading}</h2><div>{cards}</div></section>'
+def page_top(h1, lead='', te='', crumbs=None, chips=(), actions=''):
+    """The pale water-coloured band that opens every inner page, with its one h1."""
+    marks = ('<span class="bubble-zone" aria-hidden="true"><span class="bubbles"></span></span>'
+             '<span class="corner" aria-hidden="true"></span>') if crumbs else ''
+    lead_html = f'<p class="lead">{lead}</p>' if lead else ''
+    te_html = f'<p class="te" lang="te">{te}</p>' if te else ''
+    chip_html = ('<div class="chips">' + ''.join(f'<span class="chip">{ic(icon)}{esc(text)}</span>' for icon, text in chips)
+                 + '</div>') if chips else ''
+    return (f'<section class="page-top{"" if crumbs else " plain"}">{marks}<div class="wrap">'
+            f'{breadcrumbs(crumbs) if crumbs else ""}<h1>{h1}</h1>{lead_html}{te_html}{chip_html}{actions}</div></section>')
+
+
+def cross(name, href, note, icon=None):
+    icon = icon or LINK_ICONS.get(href.split('?')[0], 'arrow')
+    return (f'<a class="cross" href="{esc(href)}"><span class="ic">{ic(icon)}</span>'
+            f'<span class="txt"><b>{esc(name)}</b><small>{esc(note)}</small></span>{arrow()}</a>')
+
+
+def related(links, heading='Related pages', te='', band=False):
+    """Link cards to related pages, for visitors and for internal linking."""
+    cards = ''.join(cross(name, href, note) for name, href, note in links)
+    return (f'<section class="section{" band-white" if band else ""}"><div class="wrap">{section_head(heading, te)}'
+            f'<div class="cross-grid">{cards}</div></div></section>')
+
+
+def side_card(whatsapp, note):
+    """Call and WhatsApp card beside the reading text on wide screens (phones have the fixed bar instead)."""
+    return (f'<aside class="side-card" aria-label="Contact the shop"><p class="side-title">Talk to the shop</p><p>{note}</p>'
+            f'{btn("Call " + SHOP["phone_display"], CALL, "primary", "phone")}{btn("WhatsApp us", whatsapp, "wa", "chat")}'
+            f'<p lang="te">కాల్ లేదా వాట్సాప్ చేయండి.</p></aside>')
+
+
+def phone_rows():
+    return (f'<div class="phone-rows"><a class="phone-row" href="{CALL}">{ic("phone")}<span>{SHOP["phone_display"]}'
+            f'<small>Call and WhatsApp</small></span>{arrow()}</a>'
+            f'<a class="phone-row" href="{CALL2}">{ic("phone")}<span>{SHOP["phone2_display"]}'
+            f'<small>Second number</small></span>{arrow()}</a></div>')
+
+
+BANNER_ALT = ('SR Aqua Water Purifiers banner: all types of water purifiers and chimneys, sales and service. '
+              'Proprietor Gangula Ravinder Reddy, cell 9397886776 and 9848687801, Avancha, Thimmajipet, Nagarkurnool.')
+
+
+def visit_block():
+    """Shop banner, address, hours (or a call-first hint until hours are known) and directions."""
+    rows = hours_rows()
+    if rows:
+        hours = '<ul class="hours-list">' + ''.join(
+            f'<li><span>{esc(day)}</span> <span>{esc(times)}</span></li>' for day, times in rows) + '</ul>'
+        ask = ''
+    else:
+        hours = (f'<p class="hint">{ic("clock")}<span>Please call before you visit to confirm the shop is open. '
+                 'Look for this banner at the shop.</span></p>')
+        ask = btn('Ask opening hours', HOURS_WA, 'line', 'clock')
+    return (section_head('Visit our shop', 'మా షాప్‌కి రండి')
+            + '<div class="visit"><img src="/assets/shop-banner-1200.webp" '
+              'srcset="/assets/shop-banner-800.webp 800w, /assets/shop-banner-1200.webp 1200w" '
+              f'sizes="(max-width: 900px) 100vw, 600px" width="1200" height="375" loading="lazy" decoding="async" alt="{esc(BANNER_ALT)}">'
+            + f'<div class="in"><address class="addr">{address_html()}'
+              '<span lang="te">అవంచ గ్రామం, తిమ్మాజిపేట మండలం, నాగర్‌కర్నూల్ జిల్లా, తెలంగాణ</span></address>'
+            + f'{hours}<div class="visit-actions">{btn("Get directions", DIRECTIONS_URL, "primary", "nav", TARGET_BLANK)}{ask}</div>'
+            + f'<p class="visit-links"><a href="{MAP_URL}" {TARGET_BLANK}>See the shop on Google Maps</a>'
+              f'<a href="{url("service-areas")}">Areas we serve</a></p></div></div>')
 
 
 def address_html(with_pin=True):
@@ -442,34 +566,47 @@ def full_title(title):
     return title
 
 
+# Words used by the shared header, footer and the fixed Call / WhatsApp bar, by page language.
+UI = {
+    'en': {'skip': 'Skip to content', 'menu': 'Menu', 'call_now': 'Call now', 'whatsapp': 'WhatsApp',
+           'other_lang': ('తెలుగు', url('te'), 'te'), 'home': url('index')},
+    'te': {'skip': 'కంటెంట్‌కు వెళ్ళండి', 'menu': 'మెనూ', 'call_now': 'కాల్ చేయండి', 'whatsapp': 'వాట్సాప్',
+           'other_lang': ('English', url('index'), 'en'), 'home': url('te')},
+}
+
+
 def layout(key, title, description, content, active='', extra_schema=(), indexable=True, lang='en'):
     page_title = full_title(title)
     canonical = f'{BASE}{url(key)}'
     te = lang == 'te'
-    nav = ''.join(
-        f'<a href="{url(target)}"' + (' aria-current="page"' if target == active else '') + f'>{esc(name_te if te else name)}</a>'
+    ui = UI[lang]
+    other_name, other_href, other_lang = ui['other_lang']
+
+    def href(target):
+        return ui['home'] if target == 'index' else url(target)
+
+    def current(target):
+        return ' aria-current="page"' if target == active else ''
+
+    # Phones: a Menu button (every page, both languages). Wide screens: the same pages in a row.
+    menu = ''.join(
+        f'<a href="{href(target)}"{current(target)}>{esc(name_te)} <span lang="en">{esc(name)}</span></a>' if te else
+        f'<a href="{href(target)}"{current(target)}>{esc(name)} <span lang="te">{esc(name_te)}</span></a>'
         for name, target, name_te in NAV)
-    if te:
-        topbar = f'<span>అవంచ, తెలంగాణ · అమ్మకాలు & సర్వీస్ · <a href="/" lang="en" hreflang="en">English</a></span><a href="{CALL}">కాల్ {SHOP["phone_display"]}</a>'
-        mobile_bar = f'<a href="{CALL}">షాప్‌కు కాల్ చేయండి</a><a href="{wa()}">వాట్సాప్ ↗</a>'
-    else:
-        topbar = (f'<span>Local sales & service · Avancha, Telangana · <a href="{url("te")}" lang="te" hreflang="te">తెలుగు</a></span>'
-                  f'<a href="{CALL}">Call {SHOP["phone_display"]}</a>')
-        mobile_bar = f'<a href="{CALL}">Call the shop</a><a href="{wa()}">Chat on WhatsApp ↗</a>'
-    brand = f'<a class="brand" href="/" aria-label="{SHOP["name"]} home">' + logo_art(sizes='(max-width: 760px) 82px, 142px') + '</a>'
-    footer_brand = (f'<a class="brand" href="/" aria-label="{SHOP["name"]} home">'
-                    + logo_art(sizes='(max-width: 760px) 177px, 191px', lazy=True) + '</a>')
+    desk = ''.join(f'<a href="{href(target)}"{current(target)}>{esc(name_te if te else name)}</a>'
+                   for name, target, name_te in NAV if target != 'index')
+    whatsapp = TE_WA if te else wa()
     schema = {'@context': 'https://schema.org', '@graph': [business_schema(), *extra_schema]}
     robots = '' if indexable else '<meta name="robots" content="noindex">'
     seo = (f'<link rel="canonical" href="{canonical}">{hreflang_links(key)}'
            f'<meta property="og:url" content="{canonical}">') if indexable else ''
-    hours = ''.join(f'<p class="footer-hours">{esc(label)}: {esc(times)}</p>' for label, times in hours_rows())
+    hours = ''.join(f'<p>{esc(label)}: {esc(times)}</p>' for label, times in hours_rows())
     page = f'''<!doctype html>
 <html lang="{'te' if te else 'en'}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#073e43">
+<meta name="theme-color" content="{THEME_COLOR}">
 <title>{esc(page_title)}</title>
 <meta name="description" content="{esc(description)}">
 {robots}{seo}
@@ -495,9 +632,28 @@ def layout(key, title, description, content, active='', extra_schema=(), indexab
 <script src="{versioned('/app.js')}" defer></script>
 </head>
 <body>
-<a class="skip" href="#main">{'కంటెంట్‌కు వెళ్ళండి' if te else 'Skip to content'}</a><div class="topbar"><div class="container">{topbar}</div></div><header><div class="container header-inner">{brand}<nav id="main-nav" aria-label="Main navigation">{nav}</nav><a class="header-contact" href="{wa()}">WhatsApp <span aria-hidden="true">↗</span></a></div></header><main id="main">{content}</main>
-<footer><div class="container footer-grid"><div>{footer_brand}<p>Water purifiers for village and town homes.<br>Call us to buy, change filters, or request a repair.</p><p lang="te">గ్రామాలు మరియు పట్టణాల్లోని ఇళ్లకు వాటర్ ప్యూరిఫైయర్ల అమ్మకాలు, ఫిల్టర్ మార్పు మరియు రిపేర్ సేవలు.</p></div><div><h2>Explore</h2><a href="{url('products')}">Water purifiers</a><a href="{url('service')}">Purifier repair & RO service</a><a href="{url('water-filter-replacement')}">Filter & membrane change</a><a href="{url('water-purifier-installation')}">Purifier installation</a><a href="{url('choose-water-purifier')}">RO, UV or UF? Buying guide</a><a href="{url('chimneys')}">Kitchen chimneys</a><a href="{url('service-areas')}">Areas we serve</a><a href="{url('about')}">About SR Aqua</a><a href="{url('te')}" lang="te" hreflang="te">తెలుగులో చదవండి</a></div><div><h2>Visit & contact</h2><p>{address_html()}</p>{hours}<a href="{CALL}">{SHOP['phone_display']}</a><a href="{CALL2}">{SHOP['phone2_display']}</a><a href="{url('contact')}">Shop details →</a><a href="{DIRECTIONS_URL}" target="_blank" rel="noopener noreferrer">Get directions ↗ · <span lang="te">దారి చూడండి</span></a></div></div><div class="footer-base"><div class="container footer-bottom"><span>© <span id="year">2026</span> {SHOP['name']}</span><a href="{url('privacy')}">Privacy</a><span>Proprietor: {SHOP['proprietor']}</span></div></div></footer>
-<div class="mobile-contact">{mobile_bar}</div>
+{SPRITE}
+<a class="skip" href="#main">{ui['skip']}</a>
+<header class="site-header"><div class="wrap header-row">
+<a class="brand" href="{ui['home']}" lang="en"><img src="{LOGO_MARK}" alt="" width="100" height="140"><span><b>SR Aqua</b><small>Water Purifiers</small></span></a>
+<nav class="desk-nav" aria-label="Main">{desk}</nav>
+<a class="lang" href="{other_href}" lang="{other_lang}" hreflang="{other_lang}">{other_name}</a>
+<a class="btn btn-primary header-call" href="{CALL}">{ic('phone')}{SHOP['phone_display']}</a>
+<details class="menu"><summary>{ic('menu')}{ui['menu']}</summary><nav aria-label="Main">{menu}</nav></details>
+</div></header>
+<main id="main">{content}</main>
+<footer class="site-footer" lang="en"><div class="wrap">
+<div class="foot">
+<div><p class="name">{SHOP['name']}</p><p lang="te">{SHOP['name_te']}</p>
+<p>Water purifier and kitchen chimney sales, filter change and repair, for village and town homes around Avancha.</p>
+<p lang="te">అన్ని రకముల వాటర్ ఫిల్టర్లు, చిమ్నీలు అమ్మబడును, రిపేర్ చేయబడును.</p></div>
+<div><h2>Explore</h2><nav aria-label="Explore"><a href="{url('products')}">Water purifiers</a><a href="{url('service')}">Purifier repair & RO service</a><a href="{url('water-filter-replacement')}">Filter & membrane change</a><a href="{url('water-purifier-installation')}">Purifier installation</a><a href="{url('choose-water-purifier')}">RO, UV or UF? Buying guide</a><a href="{url('chimneys')}">Kitchen chimneys</a><a href="{url('service-areas')}">Areas we serve</a><a href="{url('about')}">About SR Aqua</a><a href="{url('te')}" lang="te" hreflang="te">తెలుగులో చదవండి</a></nav></div>
+<div><h2>Call or WhatsApp</h2><nav aria-label="Phone numbers"><a href="{CALL}">{SHOP['phone_display']} (call and WhatsApp)</a><a href="{CALL2}">{SHOP['phone2_display']}</a><a href="{wa()}">Chat on WhatsApp</a></nav>
+<h2>Visit the shop</h2><p>{address_html()}</p>{hours}<nav aria-label="Shop details"><a href="{url('contact')}">Shop details</a><a href="{DIRECTIONS_URL}" {TARGET_BLANK}>Get directions · <span lang="te">దారి చూడండి</span></a></nav></div>
+</div>
+<div class="foot-base"><span>© <span id="year">2026</span> {SHOP['name']}</span><span>Proprietor: {SHOP['proprietor']}</span><a href="{url('privacy')}">Privacy</a></div>
+</div></footer>
+<nav class="actionbar" aria-label="{'త్వరిత సంప్రదింపు' if te else 'Quick contact'}"><a class="btn btn-primary" href="{CALL}">{ic('phone')}{ui['call_now']}</a><a class="btn btn-wa" href="{esc(whatsapp)}">{ic('chat')}{ui['whatsapp']}</a></nav>
 </body>
 </html>
 '''
@@ -513,89 +669,155 @@ def layout(key, title, description, content, active='', extra_schema=(), indexab
 # ---------------------------------------------------------------------------
 def label(english, telugu, optional=False):
     opt = ' <span class="optional">(optional)</span>' if optional else ''
-    return f'<span class="label-text">{english}{opt}</span> <span class="label-te" lang="te">{telugu}</span>'
+    return f'<span class="label-line"><span class="label-text">{english}{opt}</span> <span class="te-l" lang="te">{telugu}</span></span>'
+
+
+def options(choices, kind='', show_te=True):
+    """<option>s that show English and Telugu; data-te is the Telugu sent when the customer writes in Telugu."""
+    data_kind = f' data-kind="{kind}"' if kind else ''
+    return ''.join(f'<option value="{esc(value)}" data-te="{esc(te)}"{data_kind}>'
+                   f'{esc(value)}{" · " + esc(te) if show_te and te != value else ""}</option>'
+                   for value, te in choices)
+
+
+def form_buttons():
+    return ('<div class="form-buttons">'
+            f'<button class="btn btn-wa" type="submit" name="language" value="en">{ic("chat")}Send on WhatsApp</button>'
+            '<button class="btn btn-line" type="submit" name="language" value="te" lang="te">తెలుగులో వాట్సాప్ సందేశం పంపండి</button>'
+            '</div>')
 
 
 def contact_form(service=False):
-    choices = SERVICE_CHOICES if service else ENQUIRY_CHOICES
-    options = ''.join(
-        f'<option value="{esc(value)}" data-te="{esc(te)}">{esc(value)}{" · " + esc(te) if te != value else ""}</option>'
-        for value, te in choices)
-    field = 'issue' if service else 'interest'
-    model_field = (f'<label>{label("Purifier / appliance model", "బ్రాండ్ / మోడల్", True)}'
-                   '<input name="model" maxlength="150" placeholder="Brand and model, if known"></label>') if service else ''
-    question = label('Describe the issue', 'సమస్య ఏమిటి?', True) if service else label('Anything you’d like to ask?', 'ఇంకేమైనా అడగాలా?', True)
-    placeholder = 'Tell us what is happening' if service else 'Your water source, budget, or questions'
-    return (f'<form class="enquiry-form" data-contact-form="{"repair" if service else "enquiry"}">'
-            f'<h2>{"Tell us what needs attention" if service else "Let’s find your purifier"}</h2>'
-            '<p>We’ll continue the conversation on WhatsApp. <span lang="te">మీ సందేశం వాట్సాప్‌లో పంపండి.</span></p>'
-            '<div class="form-grid">'
+    """The service page asks only about service. The contact page has one list for buying and for service:
+    picking a service choice turns the message into a service request (see dist/app.js)."""
+    if service:
+        choose = (f'<label>{label("Service required", "ఏ సర్వీస్ కావాలి?")}'
+                  f'<select name="issue">{options(SERVICE_CHOICES)}</select></label>'
+                  f'<label>{label("Purifier / appliance model", "బ్రాండ్ / మోడల్", True)}'
+                  '<input name="model" maxlength="150" placeholder="Brand and model, if known"></label>')
+        question, placeholder = label('Describe the issue', 'సమస్య ఏమిటి?', True), 'Tell us what is happening'
+        heading = 'Tell us what needs attention'
+    else:
+        choose = (f'<label>{label("What do you need?", "మీకు ఏం కావాలి?")}<select name="interest">'
+                  f'<optgroup label="{esc("Buying · కొనుగోలు")}">{options(ENQUIRY_CHOICES, "enquiry")}</optgroup>'
+                  f'<optgroup label="{esc("Service & repair · సర్వీస్ & రిపేర్")}">{options(SERVICE_CHOICES, "repair")}</optgroup>'
+                  '</select></label>')
+        question, placeholder = label('Anything else?', 'ఇంకేమైనా అడగాలా?', True), 'Your water source, budget, or the problem'
+        heading = 'Send us a message'
+    return (f'<div class="form-card"><h2>{heading}</h2>'
+            '<p class="form-intro">Fill in what you know. It opens WhatsApp with your message ready to send. '
+            '<span lang="te">మీ సందేశం వాట్సాప్‌లో పంపండి.</span></p>'
+            f'<form data-contact-form="{"repair" if service else "enquiry"}">'
+            '<div class="two">'
             f'<label>{label("Your name", "మీ పేరు", True)}<input name="name" autocomplete="name" maxlength="100" placeholder="Your name"></label>'
             f'<label>{label("Village / locality", "గ్రామం / ప్రాంతం", True)}<input name="locality" autocomplete="address-level3" maxlength="150" placeholder="Your village or area"></label>'
             '</div>'
-            f'<label>{label("Service required" if service else "I’m interested in", "ఏ సర్వీస్ కావాలి?" if service else "మీకు ఏం కావాలి?")}'
-            f'<select name="{field}">{options}</select></label>'
-            f'{model_field}'
+            f'{choose}'
             f'<label>{question}<textarea name="details" rows="3" maxlength="1200" placeholder="{placeholder}"></textarea></label>'
-            '<div class="form-actions">'
-            '<button class="button" type="submit" name="language" value="en">Continue on WhatsApp <span aria-hidden="true">↗</span></button>'
-            '<button class="button secondary telugu-button" type="submit" name="language" value="te" lang="te">తెలుగులో వాట్సాప్ సందేశం పంపండి <span aria-hidden="true">↗</span></button>'
-            '</div>'
-            f'<small class="form-note">Opens a message for you to review and send. Your details are not submitted to this website. <a href="{url("privacy")}">Privacy</a></small>'
+            f'{form_buttons()}'
+            f'<p class="form-note">Opens a message for you to review and send. Your details are not submitted to this website. <a href="{url("privacy")}">Privacy</a></p>'
+            '<p class="form-status" role="status"></p></form></div>')
+
+
+# "Not sure which one?" on the purifiers page: two quick questions, sent to the shop on WhatsApp.
+WATER_SOURCES = [('Borewell', 'బోరు నీరు'), ('Mission Bhagiratha / tap', 'మిషన్ భగీరథ / నల్లా నీరు'),
+                 ('Tanker', 'ట్యాంకర్ నీరు'), ('Not sure', 'తెలియదు')]
+HOUSEHOLD = [('1 to 3', '1 నుండి 3'), ('4 to 6', '4 నుండి 6'), ('7 or more', '7 లేదా ఎక్కువ')]
+
+
+def helper_form():
+    interest, interest_te = ENQUIRY_CHOICES[0]
+    return ('<form class="helper" data-contact-form="enquiry"><h2>Not sure which one?</h2>'
+            '<p class="form-intro">Tell us about your water and your home. We’ll suggest models and send prices on WhatsApp.</p>'
+            f'<input type="hidden" name="interest" value="{esc(interest)}" data-te="{esc(interest_te)}">'
+            f'<label>{label("Water source", "నీటి వనరు")}<select name="source">{options(WATER_SOURCES)}</select></label>'
+            f'<label>{label("People at home", "ఇంట్లో ఎంతమంది")}<select name="people">{options(HOUSEHOLD, show_te=False)}</select></label>'
+            f'<button class="btn btn-wa" type="submit" name="language" value="en">{ic("chat")}Get suggestions</button>'
+            '<button class="btn btn-line" type="submit" name="language" value="te" lang="te">తెలుగులో పంపండి</button>'
             '<p class="form-status" role="status"></p></form>')
 
 
 # ---------------------------------------------------------------------------
 # Pages
 # ---------------------------------------------------------------------------
+def hero(te=False):
+    """The home page's opening: who and where, Call and WhatsApp, and three real purifiers from the shop."""
+    shelf_models = [m for m in MODELS if m['slug'] in HERO_MODELS] or MODELS[:3]
+    lang_en = ' lang="en"' if te else ''
+    shelf = ''.join(
+        f'<a href="{url("products/" + m["slug"])}"{lang_en}>'
+        f'{product_img(m["slug"], m["name"], "eager", "(max-width: 900px) 30vw, 180px")}<span>{esc(m["name"])}</span></a>'
+        for m in shelf_models)
+    if te:
+        place = 'అవంచ, తిమ్మాజిపేట, నాగర్‌కర్నూల్'
+        h1 = 'వాటర్ ప్యూరిఫైయర్ అమ్మకాలు, ఆర్‌ఓ సర్వీస్ & రిపేర్.'
+        lead = (f'{SHOP["name_te"]}: అవంచ గ్రామం, తిమ్మాజిపేట మండలం, నాగర్‌కర్నూల్ జిల్లా. కొత్త వాటర్ ప్యూరిఫైయర్, ఫిల్టర్ మార్పు, '
+                'రిపేర్ మరియు కిచెన్ చిమ్నీల కోసం కాల్ లేదా వాట్సాప్ చేయండి.')
+        second = ''
+        call, chat, chat_note, whatsapp = 'కాల్ చేయండి', 'వాట్సాప్', 'ధర అడగండి', TE_WA
+    else:
+        place = 'Avancha, Thimmajipet, Nagarkurnool'
+        h1 = 'Water purifiers and kitchen chimneys. Sales and repair in Avancha.'
+        lead = (f'Buy a new purifier, change filters or get a repair. Call or WhatsApp {SHOP["proprietor"]} '
+                'at our Avancha shop.')
+        second = '<p class="te" lang="te">అన్ని రకముల వాటర్ ఫిల్టర్లు, చిమ్నీలు అమ్మబడును, రిపేర్ చేయబడును.</p>'
+        call, chat, chat_note, whatsapp = 'Call', 'WhatsApp', 'Ask a price', wa()
+    return (f'<section class="hero"><span class="corner" aria-hidden="true"></span><div class="wrap hero-grid"><div class="hero-copy">'
+            f'<p class="place">{ic("pin")}{place}</p><h1>{h1}</h1><p class="lead">{lead}</p>{second}'
+            '<div class="hero-actions">'
+            f'<a class="btn btn-primary btn-stack" href="{CALL}"><span>{ic("phone")}{call}</span><small>{SHOP["phone_display"]}</small></a>'
+            f'<a class="btn btn-wa btn-stack" href="{esc(whatsapp)}"><span>{ic("chat")}{chat}</span><small>{chat_note}</small></a>'
+            '</div></div>'
+            '<div class="shelf-zone"><span class="bubble-zone" aria-hidden="true"><span class="bubbles"></span></span>'
+            f'<div class="shelf">{shelf}</div></div></div>'
+            '<svg class="wave" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true" focusable="false">'
+            '<path d="M0 34C180 70 360 74 560 50S940 0 1140 12 1380 48 1440 40V80H0Z"/></svg></section>')
+
+
+HOME_SERVICES = [
+    ('Filter & RO membrane replacement', url('water-filter-replacement'), 'Sediment, carbon, membrane and UV parts'),
+    ('Water purifier repair', url('service'), 'Leaks, low flow, no water and other issues'),
+    ('Installation', url('water-purifier-installation'), 'New purifiers, and moving one to a new house'),
+    ('RO, UV or UF?', url('choose-water-purifier'), 'Which purifier suits borewell or Mission Bhagiratha water'),
+    ('Kitchen chimneys', url('chimneys'), 'Sales, installation and repair'),
+    ('Areas we serve', url('service-areas'), 'Avancha and the villages and towns nearby'),
+]
+
+
 def build_home():
-    hero_img = ('<img class="hero-lifestyle" src="/assets/clear-water-hero.webp" '
-                'srcset="/assets/clear-water-hero-640.webp 640w, /assets/clear-water-hero-960.webp 960w, /assets/clear-water-hero.webp 1536w" '
-                'sizes="(max-width: 380px) 383px, (max-width: 760px) 435px, 630px" '
-                'alt="Still clear drinking water in a glass pitcher and glasses in a home kitchen" '
-                'width="1536" height="1024" fetchpriority="high" decoding="async">')
+    needs = [
+        ('drop', 'New water purifier', 'కొత్త వాటర్ ప్యూరిఫైయర్', url('products'), 'See models', True),
+        ('filter', 'Filter change', 'ఫిల్టర్ మార్పు', wa('Filter replacement', 'repair'), 'WhatsApp us', False),
+        ('wrench', 'Purifier repair', 'ప్యూరిఫైయర్ రిపేర్', wa('Purifier repair', 'repair'), 'WhatsApp us', False),
+        ('hood', 'Kitchen chimney', 'కిచెన్ చిమ్నీ', CHIMNEY_WA, 'WhatsApp us', False),
+    ]
+    need_tiles = ''.join(
+        f'<a class="need" href="{esc(href)}"><span class="ic">{ic(icon)}</span><b>{name}</b><span lang="te">{te}</span>'
+        f'<span class="go{" page" if is_page else ""}">{ic("arrow" if is_page else "chat")}{go}</span></a>'
+        for icon, name, te, href, go, is_page in needs)
+    more = f'<a class="more" href="{url("products")}">See all {len(MODELS)}{ic("arrow")}</a>'
     home = (
-        f'<section class="hero"><div class="container hero-grid"><div class="hero-copy">{eyebrow("SR AQUA · WATER PURIFIERS")}'
-        '<h1>Water purifiers,<br>filters & repair.<br><em>Close by in Avancha.</em></h1>'
-        '<p class="lead">Need a water purifier for your home? See our models, ask the price, or call us for an RO filter change or repair in and around Avancha, Thimmajipet, Nagarkurnool district.</p>'
-        '<p class="hero-te" lang="te">మీ ఇంటికి వాటర్ ప్యూరిఫైయర్ కావాలా? కొత్త ప్యూరిఫైయర్, ఫిల్టర్ మార్పు లేదా రిపేర్ కోసం మమ్మల్ని సంప్రదించండి.</p>'
-        f'<div class="actions">{button("See water purifiers", url("products"))}{button("Request a repair", url("service"), True)}</div>'
-        f'<div class="hero-contact"><span>Have a question? <a href="{CALL}">{SHOP["phone_display"]}</a></span></div></div>'
-        '<div class="hero-stage"><span class="stage-label">CLEAN WATER AT HOME</span><div class="hero-orbit"></div>'
-        f'<div class="hero-photo-wrap">{hero_img}</div>'
-        '<div class="hero-caption hero-photo-caption"><span><small>FOR EVERY HOME</small><strong>Clear water for everyday life.</strong></span>'
-        '<span class="water-drop" aria-hidden="true">◌</span></div></div></div></section>'
-        '<div class="benefit-strip"><div class="container"><span><b>01</b> Explore six purifier models</span><span><b>02</b> Get a personal quotation</span><span><b>03</b> Ask about service & repairs</span></div></div>'
-        f'<section class="section container"><div class="section-heading"><div>{eyebrow("THE PURIFIER COLLECTION")}<h2>Find your everyday essential.</h2></div>'
-        f'<a class="text-link" href="{url("products")}">View all 6 models →</a></div>'
-        f'<div class="product-grid">{"".join(card(m) for m in MODELS[:3])}</div>'
-        '<p class="section-note">Ask us for the current price, filtration specifications, warranty, and installation details for your chosen model.</p></section>'
-        f'<section class="service-feature"><div class="container service-grid"><div>{eyebrow("ALREADY OWN A PURIFIER?")}'
-        '<h2>Keep your purifier<br>in good hands.</h2><p>From a filter change to a leak or low water flow, tell us what needs attention. We’ll confirm the next step and service availability.</p>'
-        f'{button("Request service", url("service"))}</div><div class="service-rows">'
-        f'<a href="{url("water-filter-replacement")}"><span class="service-icon">01</span><span><strong>Filter & RO membrane replacement</strong><small>Sediment, carbon, membrane and UV parts</small></span><span aria-hidden="true">↗</span></a>'
-        f'<a href="{url("service")}"><span class="service-icon">02</span><span><strong>Water purifier repair</strong><small>Leaks, low flow, no water and other issues</small></span><span aria-hidden="true">↗</span></a>'
-        f'<a href="{url("water-purifier-installation")}"><span class="service-icon">03</span><span><strong>Installation</strong><small>New purifiers, and moving one to a new house</small></span><span aria-hidden="true">↗</span></a>'
-        '</div></div></section>'
-        f'<section class="visit-band chimney-band container"><div>{eyebrow("KITCHEN CHIMNEYS")}<h2>Kitchen chimneys too.</h2>'
-        '<p>We sell and repair kitchen chimneys. Ask us about models, prices, and installation.</p>'
-        '<p lang="te">కిచెన్ చిమ్నీల అమ్మకాలు మరియు రిపేర్ కూడా చేస్తాము.</p></div>'
-        f'{button("Chimney sales & service", url("chimneys"), True)}</section>'
-        f'<section class="section container steps-section"><div>{eyebrow("A SIMPLE WAY TO GET STARTED")}<h2>From browsing<br>to better-informed buying.</h2></div>'
-        '<ol class="steps"><li><span>01</span><h3>Choose a model</h3><p>Browse the collection or ask us to help you shortlist.</p></li>'
-        '<li><span>02</span><h3>Get the details</h3><p>Confirm the price, specifications, warranty, and installation.</p></li>'
-        '<li><span>03</span><h3>Speak with our shop</h3><p>Arrange a visit or discuss availability on WhatsApp.</p></li></ol></section>'
-        f'<section class="visit-band container"><div>{eyebrow("YOUR LOCAL SHOP")}<h2>Meet SR Aqua in Avancha.</h2>'
-        f'<p>Speak with {SHOP["proprietor"]} about a new purifier or care for the one you own.</p></div>'
-        f'{button("Shop & contact details", url("contact"), True)}</section>'
-        f'<section class="visit-band container"><div>{eyebrow("WHERE WE WORK")}<h2>Homes around Avancha.</h2>'
-        '<p>Our shop is in Avancha village, Thimmajipet mandal, between Jadcherla and Nagarkurnool. '
-        'Living in a nearby village or town? Call us to check whether we can visit for installation or repair.</p></div>'
-        f'{button("Areas we serve", url("service-areas"), True)}</section>'
-        f'<section class="section container guide-band"><div>{eyebrow("RO, UV OR UF?")}<h2>Not sure what your water needs?</h2>'
-        '<p>Borewell water and Mission Bhagiratha tap water are very different. Our short guide explains which purifier type suits which water.</p>'
-        f'<a class="text-link" href="{url("choose-water-purifier")}">Read the buying guide →</a></div></section>'
-        + faq_section('BEFORE YOU CHOOSE', 'A few helpful answers.', FAQ_BUYING))
+        hero()
+        + f'<p class="wrap shelf-note">{len(MODELS)} purifier models in the shop. Prices on request.</p>'
+        + f'<section class="section"><div class="wrap">{section_head("What do you need?", "మీకు ఏం కావాలి?")}'
+          f'<div class="needs">{need_tiles}</div><div class="ripple-mark" aria-hidden="true"></div></div></section>'
+        + f'<section class="section band-white"><div class="wrap">{section_head("Purifiers in our shop", "మా షాప్‌లోని వాటర్ ప్యూరిఫైయర్లు", more)}'
+          '<div class="rail" role="region" tabindex="0" aria-label="Purifier models, scroll sideways">'
+          f'{"".join(card(m, "(max-width: 600px) 50vw, 190px") for m in MODELS)}</div>'
+          '<p class="small-note">Ask us for the current price, filtration specifications, warranty, and installation details for your chosen model.</p></div></section>'
+        + f'<section class="section"><div class="wrap">{section_head("Service, repair and advice", "సర్వీస్, రిపేర్ & సలహా", sub="Already own a purifier? From a filter change to a leak or low water flow, tell us what needs attention.")}'
+          f'<div class="cross-grid three">{"".join(cross(*link) for link in HOME_SERVICES)}</div></div></section>'
+        + f'<section class="section band-white"><div class="wrap">{section_head("A real shop you can visit", SHOP["name_te"])}'
+          '<div class="shop-grid"><div class="photos">'
+          '<figure><img src="/assets/showroom-selection-600.webp" width="600" height="800" loading="lazy" decoding="async" '
+          'alt="Water purifiers on display on the shelves of the SR Aqua shop"><figcaption>Purifiers on display at the shop</figcaption></figure>'
+          '<figure><img src="/assets/filter-service-600.webp" width="600" height="800" loading="lazy" decoding="async" '
+          'alt="An opened purifier showing its filters and membrane during service"><figcaption>Filter and repair work</figcaption></figure>'
+          f'</div><div class="owner"><div><small>Proprietor</small><h3>{SHOP["proprietor"]}</h3><p lang="te">{SHOP["proprietor_te"]}</p></div>'
+          '<p>Call to ask a price, book a filter change or report a problem with your purifier or chimney.</p>'
+          f'{phone_rows()}</div></div></div></section>'
+        + f'<section class="section"><div class="wrap">{visit_block()}</div></section>'
+        + faq_section('Before you choose', FAQ_BUYING, 'కొనే ముందు తెలుసుకోండి'))
     layout('index', 'Water Purifiers & RO Service in Avancha, Nagarkurnool',
            'Water purifier sales, RO repair, filter change and kitchen chimneys in Avancha, Thimmajipet, Nagarkurnool, Telangana. '
            f'Call or WhatsApp {SHOP["phone_display"]} for prices.',
@@ -603,21 +825,25 @@ def build_home():
 
 
 def build_products():
-    products = breadcrumbs([('Home', '/'), ('Water purifiers', url('products'))]) + intro('OUR COLLECTION', 'Water purifiers for your home.',
-                     'Explore six models from our shop. Open a model to see its photo and request the details that matter for your home.',
-                     'మా షాప్‌లోని ఆరు వాటర్ ప్యూరిఫైయర్ మోడళ్లు చూడండి. ధర కోసం వాట్సాప్ చేయండి.') + (
-        '<section class="container catalogue"><div class="catalogue-toolbar"><p aria-live="polite"><span id="product-count">6</span> models</p>'
-        '<label class="search-label"><span class="visually-hidden">Search purifier models</span>'
-        '<input id="product-search" type="search" placeholder="Search by model or colour…"></label></div>'
-        f'<div class="product-grid" id="product-grid">{"".join(card(m) for m in MODELS)}</div>'
-        f'<p id="no-results" hidden>No models match your search. Try another name or <a href="{url("contact")}">ask us for help</a>.</p>'
-        '<div class="info-note"><strong>Make an informed choice.</strong><p>Capacity, filtration configuration (RO, UV, UF), warranty and installation charges vary by model. Request a current quotation before ordering. '
-        f'Not sure which type your water needs? Read our <a href="{url("choose-water-purifier")}">guide to choosing RO, UV or UF</a>.</p></div></section>'
-        '<section class="container bottom-cta"><div><h2>Not sure where to start?</h2><p>Tell us your water source, household size, and budget.</p></div>'
-        f'{button("Help me choose", url("contact"))}</section>')
+    trail = [('Home', '/'), ('Water purifiers', url('products'))]
+    top = page_top('Water purifiers for your home.',
+                   f'{len(MODELS)} models in our Avancha shop. Tap <b>Ask price</b> on any model to get the current price, '
+                   'specifications and installation details on WhatsApp.',
+                   'మా షాప్‌లోని ఆరు వాటర్ ప్యూరిఫైయర్ మోడళ్లు చూడండి. ధర కోసం వాట్సాప్ చేయండి.', trail,
+                   chips=[('tag', 'Price on request'), ('wrench', 'Installation and service'), ('pin', 'Avancha shop')])
+    products = top + (
+        '<section class="section"><div class="wrap products-layout"><div>'
+        f'<div class="cards">{"".join(card(m) for m in MODELS)}</div>'
+        '<div class="note-box"><b>Make an informed choice.</b> Capacity, filtration configuration (RO, UV, UF), warranty and installation '
+        'charges vary by model. Request a current quotation before ordering. '
+        f'Not sure which type your water needs? Read our <a href="{url("choose-water-purifier")}">guide to choosing RO, UV or UF</a>.</div></div>'
+        f'<aside>{helper_form()}'
+        f'{cross("Already have a purifier?", url("service"), "Filter change and repairs")}'
+        f'{cross("Kitchen chimneys", url("chimneys"), "Sales and service")}</aside>'
+        '</div><div class="wrap"><div class="ripple-mark" aria-hidden="true"></div></div></section>')
     layout('products', 'Home Water Purifiers for Sale in Avancha, Nagarkurnool',
            'See six home water purifiers at SR Aqua, Avancha: Aqua ERA Silk, Postik P51, NewDrop Leo, Aqua Shine, Purala Supra and Dolphin. Ask the price on WhatsApp.',
-           products, 'products', extra_schema=[breadcrumb_schema([('Home', '/'), ('Water purifiers', url('products'))])])
+           products, 'products', extra_schema=[breadcrumb_schema(trail)])
 
 
 def build_product(model):
@@ -627,32 +853,38 @@ def build_product(model):
     spec_table = ('<table class="spec-table"><caption>Specifications</caption><tbody>'
                   + ''.join(f'<tr><th scope="row">{esc(k)}</th><td>{esc(v)}</td></tr>' for k, v in specs)
                   + '</tbody></table>') if specs else ''
-    others = [m for m in MODELS if m is not model][:3]
+    trail = [('Home', '/'), ('Water purifiers', url('products')), (name, url(f'products/{slug}'))]
+    others = [m for m in MODELS if m is not model][:4]
+    checks = ''.join(f'<li>{ic("check")}<span>{item}</span></li>' for item in (
+        'Purification technology and tank capacity', 'Suitability for your water source',
+        'Warranty coverage and replacement filters', 'Installation requirements and total cost'))
+    more = f'<a class="more" href="{url("products")}">See all {len(MODELS)}{ic("arrow")}</a>'
     content = (
-        f'<nav class="container breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span>'
-        f'<a href="{url("products")}">Water purifiers</a><span aria-hidden="true">/</span><span aria-current="page">{esc(name)}</span></nav>'
-        '<section class="container product-detail"><div class="detail-photo">'
-        f'<button class="photo-open" type="button" data-photo="/assets/products/{slug}-clean.webp" data-title="{esc(name)}" aria-label="Enlarge {esc(name)} photo">'
-        f'{product_img(slug, name, "eager", "(max-width: 760px) 270px, 405px", priority=True)}<span>Enlarge photo ⤢</span></button></div>'
-        f'<div class="detail-copy">{eyebrow("WATER PURIFIER")}<h1>{esc(name)}</h1><p class="lead">{esc(model["description"])}</p>'
-        f'<p class="finish-tag">{esc(finish)} finish</p>{spec_table}'
-        '<div class="price-box"><strong>Request current price</strong><p>Get availability and a quotation directly from our shop.</p></div>'
-        f'<div class="actions">{button("Request price", wa(name))}{button("Call the shop", CALL, True)}</div>'
-        '<div class="detail-checklist"><h2>Before you buy, we’ll help you confirm</h2><ul>'
-        '<li>Purification technology and tank capacity</li><li>Suitability for your water source</li>'
-        '<li>Warranty coverage and replacement filters</li><li>Installation requirements and total cost</li></ul></div>'
-        '<p class="small-note">The photograph shows the model’s appearance. Please confirm the supplied configuration and included accessories with our shop.</p></div></section>'
-        '<section class="container product-support"><div><h2>Need help choosing?</h2><p>Share your water source and budget. We’ll discuss suitable options.</p>'
-        f'<a class="text-link" href="{url("contact")}">Ask our team →</a></div>'
-        '<div><h2>Already have this model?</h2><p>Tell us about filter replacement or repair needs.</p>'
-        f'<a class="text-link" href="{url("service")}?model={quote(name)}">Request service →</a> '
-        f'<a class="text-link" href="{url("water-filter-replacement")}">Filter replacement →</a></div></section>'
-        f'<section class="section container"><div class="section-heading"><h2>Explore other models</h2><a class="text-link" href="{url("products")}">View collection →</a></div>'
-        f'<div class="product-grid">{"".join(card(x) for x in others)}</div></section>'
-        f'<dialog class="photo-dialog" aria-label="{esc(name)} enlarged photo"><button class="dialog-close" type="button" aria-label="Close photo">×</button>'
-        f'<img alt="" width="750" height="1000"><p>{esc(name)}</p></dialog>')
-    crumbs = breadcrumb_schema([('Home', '/'), ('Water purifiers', url('products')), (name, url(f'products/{slug}'))])
-    schema = [crumbs] + ([product_schema(model)] if model['specs'].get('price_from') else [])
+        '<section class="product-top"><div class="wrap">' + breadcrumbs(trail)
+        + '<div class="product-detail"><div class="detail-photo">'
+          '<span class="bubble-zone" aria-hidden="true"><span class="bubbles"></span></span>'
+          f'<button class="photo-open" type="button" data-photo="/assets/products/{slug}-clean.webp" data-title="{esc(name)}" aria-label="Enlarge {esc(name)} photo">'
+          f'{product_img(slug, name, "eager", "(max-width: 900px) 80vw, 400px", priority=True)}'
+          f'<span class="zoom">{ic("expand")}Enlarge photo</span></button></div>'
+        + f'<div class="detail-copy"><h1>{esc(name)}</h1><p class="finish">{swatch(model)}{esc(finish)} finish</p>'
+          f'<p class="lead">{esc(model["description"])}</p>{spec_table}'
+          f'<div class="price-box"><b>{price_text(model) if model["specs"].get("price_from") else "Request current price"}</b>'
+          '<p>Get availability and a quotation directly from our shop.</p></div>'
+          + btn_row(btn('Ask price on WhatsApp', wa(name), 'wa', 'chat'), btn('Call the shop', CALL, 'line', 'phone'))
+        + '<p class="te" lang="te">ధర కోసం వాట్సాప్ లేదా కాల్ చేయండి.</p></div></div></div></section>'
+        + '<section class="section"><div class="wrap split">'
+          f'<div class="option-card"><h2>Before you buy, we’ll help you confirm</h2><ul class="checks">{checks}</ul>'
+          '<p class="small-note">The photograph shows the model’s appearance. Please confirm the supplied configuration and included accessories with our shop.</p></div>'
+          '<div class="cross-grid stack">'
+        + cross('Need help choosing?', url('contact'), 'Share your water source and budget. We’ll discuss suitable options.', 'user')
+        + cross('Already have this model?', f'{url("service")}?model={quote(name)}', 'Tell us about filter replacement or repair needs.')
+        + cross('Filter replacement', url('water-filter-replacement'), 'Sediment, carbon, RO membrane, UV')
+        + '</div></div></section>'
+        + f'<section class="section band-white"><div class="wrap">{section_head("Explore other models", more=more)}'
+          f'<div class="cards even">{"".join(card(x) for x in others)}</div></div></section>'
+        + f'<dialog class="photo-dialog" aria-label="{esc(name)} enlarged photo"><button class="dialog-close" type="button" aria-label="Close photo">×</button>'
+          f'<img alt="" width="750" height="1000"><p>{esc(name)}</p></dialog>')
+    schema = [breadcrumb_schema(trail)] + ([product_schema(model)] if model['specs'].get('price_from') else [])
     layout(f'products/{slug}', f'{name} Water Purifier, Price on Request, Avancha',
            f'{name} water purifier ({finish.lower()} finish) at SR Aqua, Avancha, Nagarkurnool. '
            f'Ask the price, specs, warranty and installation on WhatsApp or call {SHOP["phone_display"]}.',
@@ -660,71 +892,69 @@ def build_product(model):
 
 
 def build_about():
-    banner = ('<section class="container banner-figure"><figure>'
-              '<img src="/assets/shop-banner-1200.webp" srcset="/assets/shop-banner-800.webp 800w, /assets/shop-banner-1200.webp 1200w" '
-              'sizes="(max-width: 1240px) calc(100vw - 36px), 1200px" width="1200" height="375" loading="lazy" decoding="async" '
-              'alt="SR Aqua Water Purifiers banner: all types of water purifiers and chimneys, sales and service. Proprietor Gangula Ravinder Reddy, '
-              'cell 9397886776 and 9848687801, Avancha, Thimmajipet, Nagarkurnool.">'
-              '<figcaption>Our shop banner: water purifiers and chimneys, sales and service.</figcaption></figure></section>')
-    about = breadcrumbs([('Home', '/'), ('About us', url('about'))]) + intro('ABOUT SR AQUA', 'A local shop you can call or visit.',
-                  'We sell water purifiers and kitchen chimneys. We also help with filter changes and repairs in Avancha, Thimmajipet, Nagarkurnool.') + (
-        '<section class="container about-grid"><div class="about-mark about-brand">'
-        + logo_art('SR Aqua Water Purifiers — blue water droplet with SR initials and aqua waves', sizes='(max-width: 760px) 306px, 340px')
-        + f'<p lang="te">{SHOP["name_te"]}</p></div><div><h2>Simple help from your local shop.</h2>'
+    trail = [('Home', '/'), ('About us', url('about'))]
+    content = page_top('A local shop you can call or visit.',
+                       'We sell water purifiers and kitchen chimneys. We also help with filter changes and repairs in Avancha, Thimmajipet, Nagarkurnool.',
+                       crumbs=trail) + (
+        '<section class="section"><div class="wrap about-grid"><div class="about-logo">'
+        + logo_art('SR Aqua Water Purifiers — blue water droplet with SR initials and aqua waves', sizes='220px')
+        + f'<p lang="te">{SHOP["name_te"]}</p></div><div class="about-copy"><h2>Simple help from your local shop.</h2>'
         '<p class="lead">If you need a new purifier or your old purifier is not working well, call us, send a WhatsApp message, or visit our shop.</p>'
         '<p>We will show you the available models and explain the price, filters, installation, and repair charges before you decide.</p>'
-        f'<div class="owner"><small>PROPRIETOR</small><h3>{SHOP["proprietor"]}</h3><p lang="te">{SHOP["proprietor_te"]}</p></div>'
-        f'{button("Contact our shop", url("contact"))}</div></section>'
-        + banner +
-        '<section class="section container"><div class="section-heading"><h2>What can we help with?</h2></div><div class="about-services">'
-        f'<a href="{url("products")}"><span>01</span><h3>Water purifiers</h3><p>See the models and ask the current price.</p><b>See purifiers →</b></a>'
-        f'<a href="{url("service")}"><span>02</span><h3>Filter change & repair</h3><p>Tell us what problem your purifier has.</p><b>Request service →</b></a>'
-        f'<a href="{url("chimneys")}"><span>03</span><h3>Kitchen chimneys</h3><p>Ask about chimney sales and service.</p><b>Ask about chimneys →</b></a>'
-        '</div></section>')
+        f'<div class="owner"><div><small>Proprietor</small><h3>{SHOP["proprietor"]}</h3><p lang="te">{SHOP["proprietor_te"]}</p></div>'
+        f'{phone_rows()}</div></div></div></section>'
+        f'<section class="section band-white"><div class="wrap">{section_head("Our shop in Avancha", "అవంచలోని మా షాప్")}'
+        '<div class="gallery"><div class="photos">'
+        '<figure><img src="/assets/showroom-selection-600.webp" width="600" height="800" loading="lazy" decoding="async" '
+        'alt="Water purifiers on display on the shelves of the SR Aqua shop"><figcaption>Purifiers on display at the shop</figcaption></figure>'
+        '<figure><img src="/assets/filter-service-600.webp" width="600" height="800" loading="lazy" decoding="async" '
+        'alt="An opened purifier showing its filters and membrane during service"><figcaption>Filter and repair work</figcaption></figure></div>'
+        '<figure class="banner"><img src="/assets/shop-banner-1200.webp" srcset="/assets/shop-banner-800.webp 800w, /assets/shop-banner-1200.webp 1200w" '
+        f'sizes="(max-width: 900px) calc(100vw - 32px), 600px" width="1200" height="375" loading="lazy" decoding="async" alt="{esc(BANNER_ALT)}">'
+        '<figcaption>Our shop banner: water purifiers and chimneys, sales and service.</figcaption></figure></div></div></section>'
+        f'<section class="section"><div class="wrap">{section_head("What can we help with?")}<div class="cross-grid three">'
+        + cross('Water purifiers', url('products'), 'See the models and ask the current price.')
+        + cross('Filter change & repair', url('service'), 'Tell us what problem your purifier has.')
+        + cross('Kitchen chimneys', url('chimneys'), 'Ask about chimney sales and service.')
+        + '</div></div></section>')
     layout('about', 'About Our Shop in Avancha, Thimmajipet',
            f'Meet SR Aqua Water Purifiers and proprietor {SHOP["proprietor"]}. Water purifier and kitchen chimney sales and service in Avancha, Thimmajipet, Nagarkurnool.',
-           about, 'about', extra_schema=[breadcrumb_schema([('Home', '/'), ('About us', url('about'))])])
+           content, 'about', extra_schema=[breadcrumb_schema(trail)])
 
 
 def build_contact():
-    rows = hours_rows()
-    if rows:
-        hours = '<dt>Opening hours</dt><dd><ul class="hours-list">' + ''.join(
-            f'<li><span>{esc(day)}</span> <span>{esc(times)}</span></li>' for day, times in rows) + '</ul></dd>'
-        hours_button = ''
-    else:
-        hours = '<dt>Before you visit</dt><dd>Call or message to confirm opening hours before visiting.</dd>'
-        hours_button = button('Ask about opening hours', wa_text(
-            'Hello SR Aqua Water Purifiers! I would like to visit your shop. Please share your opening hours.'), True)
-    contact = breadcrumbs([('Home', '/'), ('Contact', url('contact'))]) + intro('VISIT & CONTACT', 'Talk to SR Aqua.', 'Ask about a model, get a quotation, or plan a visit to our shop.') + (
-        f'<section class="container form-layout"><div class="shop-details"><h2>{SHOP["name"]}</h2><p lang="te">{SHOP["name_te"]}</p><dl>'
-        f'<dt>Find us</dt><dd>{address_html()}<p lang="te">అవంచ గ్రామం, తిమ్మాజిపేట మండలం,<br>నాగర్‌కర్నూల్ జిల్లా, తెలంగాణ</p></dd>'
-        f'<dt>Call or WhatsApp</dt><dd><a href="{CALL}">{SHOP["phone_display"]}</a></dd>'
-        f'<dt>Additional contact</dt><dd><a href="{CALL2}">{SHOP["phone2_display"]}</a></dd>'
-        f'<dt>Proprietor</dt><dd>{SHOP["proprietor"]}</dd>{hours}</dl>{hours_button}'
-        f'<a class="area-map text-link" href="{DIRECTIONS_URL}" target="_blank" rel="noopener noreferrer">Get directions to our shop ↗<br><span lang="te">మా దుకాణానికి దారి చూడండి ↗</span></a>'
-        f'<a class="area-map text-link" href="{MAP_URL}" target="_blank" rel="noopener noreferrer">See the shop on Google Maps ↗</a>'
-        f'<a class="area-map text-link" href="{url("service-areas")}">Areas we serve →</a>'
-        f'</div>{contact_form()}</section>')
+    trail = [('Home', '/'), ('Contact', url('contact'))]
+    content = page_top('Call, WhatsApp or visit SR Aqua.',
+                       'Ask about a model, get a quotation, book a filter change or plan a visit to our shop.',
+                       'మమ్మల్ని సంప్రదించండి', trail) + (
+        '<section class="section"><div class="wrap contact-grid"><div class="contact-cards">'
+        f'<a class="ccard call" href="{CALL}"><span class="ic">{ic("phone")}</span><span><small>Call the shop</small><b>{SHOP["phone_display"]}</b></span>{arrow()}</a>'
+        f'<a class="ccard wa" href="{esc(wa())}"><span class="ic">{ic("chat")}</span><span><small>WhatsApp, same number</small><b>{SHOP["phone_display"]}</b></span>{arrow()}</a>'
+        f'<a class="ccard call2" href="{CALL2}"><span class="ic">{ic("phone")}</span><span><small>Second number</small><b>{SHOP["phone2_display"]}</b></span>{arrow()}</a>'
+        f'<p class="hint">{ic("user")}<span>Proprietor: <b>{SHOP["proprietor"]}</b> · <span lang="te">{SHOP["proprietor_te"]}</span></span></p>'
+        f'</div>{contact_form()}</div></section>'
+        f'<section class="section band-white"><div class="wrap">{visit_block()}</div></section>')
     layout('contact', 'Contact: Phone, WhatsApp & Directions',
            f'Call SR Aqua Water Purifiers on {SHOP["phone"][3:]} or {SHOP["phone2"][3:]}. Shop in Avancha, Thimmajipet, Nagarkurnool, Telangana. '
            'Ask about purifiers, RO service and chimneys.',
-           contact, 'contact', extra_schema=[breadcrumb_schema([('Home', '/'), ('Contact', url('contact'))])])
+           content, 'contact', extra_schema=[breadcrumb_schema(trail)])
 
 
-def service_page(key, kicker, h1, lead, lead_te, body, faq_items, title, description, crumb, active='service'):
-    """A service page: breadcrumbs, intro, body, FAQ, with Breadcrumb, Service and FAQPage data."""
+def service_page(key, h1, lead, lead_te, body, faq_items, title, description, crumb, active='service'):
+    """A service page: page top with breadcrumbs, body, FAQ, with Breadcrumb, Service and FAQPage data."""
     trail = [('Home', '/'), (crumb, url(key))]
-    content = breadcrumbs(trail) + intro(kicker, h1, lead, lead_te) + body
+    content = page_top(h1, lead, lead_te, trail) + body
     schema = [breadcrumb_schema(trail), service_schema(key, description)]
     if faq_items:
-        content += faq_section('QUESTIONS', 'Good to know.', faq_items)
+        content += faq_section('Questions people ask', faq_items, 'తరచుగా అడిగే ప్రశ్నలు')
         schema.append(faq_schema(faq_items))
     layout(key, title, description, content, active, extra_schema=schema)
 
 
-def prose(*blocks):
-    return '<section class="container prose seo-prose">' + ''.join(blocks) + '</section>'
+def prose(*blocks, side=''):
+    """Reading text; with a Call / WhatsApp card beside it on wide screens."""
+    return (f'<section class="section"><div class="wrap{" content-grid" if side else ""}">'
+            f'<div class="prose">{"".join(blocks)}</div>{side}</div></section>')
 
 
 def bullets(items):
@@ -781,12 +1011,12 @@ FAQ_TE = [
 
 def build_service():
     body = (
-        '<section class="container form-layout"><div class="service-explainer"><h2>How to request service</h2><ol class="numbered-list">'
-        '<li><strong>Tell us the issue</strong><p>Include your purifier brand, model and village if you know them.</p></li>'
-        '<li><strong>Add a photo in WhatsApp</strong><p>A photo of the purifier and the problem helps us understand your request.</p></li>'
-        '<li><strong>Confirm the visit</strong><p>We discuss availability, charges and any parts needed before the visit.</p></li></ol>'
-        f'<div class="call-card"><span>Prefer to speak with us?</span><a href="{CALL}">{SHOP["phone_display"]} ↗</a><p lang="te">సర్వీస్ కోసం మమ్మల్ని సంప్రదించండి</p></div></div>'
-        f'{contact_form(True)}</section>'
+        '<section class="section"><div class="wrap contact-grid"><div><h2>How to request service</h2><ol class="steps">'
+        '<li><b>Tell us the issue</b><p>Include your purifier brand, model and village if you know them.</p></li>'
+        '<li><b>Add a photo in WhatsApp</b><p>A photo of the purifier and the problem helps us understand your request.</p></li>'
+        '<li><b>Confirm the visit</b><p>We discuss availability, charges and any parts needed before the visit.</p></li></ol>'
+        f'<div class="call-card"><p>Prefer to speak with us?</p>{phone_rows()}<p lang="te">సర్వీస్ కోసం మమ్మల్ని సంప్రదించండి</p></div></div>'
+        f'{contact_form(True)}</div></section>'
         + prose('<h2>Common water purifier problems</h2>'
                 '<p>These are the problems people call us about most, and what they often point to. We check before replacing any part.</p>'
                 + bullets([
@@ -797,9 +1027,10 @@ def build_service():
                     ('Purifier does not switch on.', 'Power supply, adapter or a control fault.'),
                 ])
                 + f'<p>Filters due? See <a href="{url("water-filter-replacement")}">filter and RO membrane replacement</a>. '
-                  'Ask us whether an annual maintenance plan (AMC) is available for your purifier.</p>')
-        + related(links_except('/service')))
-    service_page('service', 'WATER PURIFIER SERVICE', 'Water purifier repair and RO service.',
+                  'Ask us whether an annual maintenance plan (AMC) is available for your purifier.</p>',
+                side=side_card(wa('Purifier repair', 'repair'), 'Send a photo of the problem on WhatsApp. We confirm charges before any visit.'))
+        + related(links_except('/service'), band=True))
+    service_page('service', 'Water purifier repair and RO service.',
                  'Is your purifier giving less water, leaking or tasting different? Tell us the problem. We confirm availability and charges '
                  'before arranging a visit in and around Avancha, Thimmajipet.',
                  'వాటర్ ప్యూరిఫైయర్ రిపేర్, ఆర్‌ఓ సర్వీస్, ఫిల్టర్ మార్పు కోసం మమ్మల్ని సంప్రదించండి. నీరు తక్కువగా రావడం, లీకేజ్, రుచిలో తేడా వంటి సమస్యలకు కాల్ చేయండి.',
@@ -809,6 +1040,7 @@ def build_service():
 
 
 def build_filter_replacement():
+    filter_wa = wa('Filter replacement', 'repair')
     body = (
         prose('<h2>What gets replaced</h2>'
               + bullets([
@@ -827,12 +1059,12 @@ def build_filter_replacement():
               ])
               + '<h2>Send us these details</h2>'
               '<p>Your purifier’s brand and model, a photo of the filters, when they were last changed, and your village. '
-              'We will confirm the right filters and the charge before we visit.</p>')
-        + f'<section class="container offline-actions"><div class="actions">'
-          f'{button("Request a filter change", url("service") + "?issue=Filter%20replacement")}'
-          f'{button("Call " + SHOP["phone_display"], CALL, True)}</div></section>'
-        + related(links_except('/water-filter-replacement')))
-    service_page('water-filter-replacement', 'FILTER REPLACEMENT', 'Water filter and RO membrane replacement.',
+              'We will confirm the right filters and the charge before we visit.</p>'
+              + btn_row(btn('Request a filter change', url('service') + '?issue=Filter%20replacement', 'primary', 'filter'),
+                        btn('WhatsApp a photo', filter_wa, 'wa', 'chat')),
+              side=side_card(filter_wa, 'Send your purifier’s brand and model, or a photo of the filters.'))
+        + related(links_except('/water-filter-replacement'), band=True))
+    service_page('water-filter-replacement', 'Water filter and RO membrane replacement.',
                  'Purifiers need new filters from time to time to keep the water clean and the flow steady. Tell us your purifier’s brand '
                  'and model and we will confirm the right filters and the charge.',
                  'ఫిల్టర్ (క్యాండిల్), ఆర్‌ఓ మెంబ్రేన్, UV ల్యాంప్ మార్పు కోసం మీ ప్యూరిఫైయర్ బ్రాండ్, మోడల్ చెప్పండి.',
@@ -842,6 +1074,7 @@ def build_filter_replacement():
 
 
 def build_installation():
+    install_wa = wa_text('Hello SR Aqua Water Purifiers! I would like a water purifier installed. Please share the details and charges.')
     body = (
         prose('<h2>What your kitchen needs</h2>'
               + bullets([
@@ -854,12 +1087,11 @@ def build_installation():
               '<p>Ask us about removing your purifier carefully and fitting it again at your new house.</p>'
               '<h2>Send us these details</h2>'
               '<p>A photo of the wall where the purifier will go, your water source (borewell, tank or Mission Bhagiratha tap) and the purifier model. '
-              'We confirm installation charges and any extra fittings with your quotation.</p>')
-        + f'<section class="container offline-actions"><div class="actions">'
-          f'{button("Ask about installation", wa_text("Hello SR Aqua Water Purifiers! I would like a water purifier installed. Please share the details and charges."))}'
-          f'{button("See water purifiers", url("products"), True)}</div></section>'
-        + related(links_except('/water-purifier-installation')))
-    service_page('water-purifier-installation', 'INSTALLATION', 'Water purifier installation.',
+              'We confirm installation charges and any extra fittings with your quotation.</p>'
+              + btn_row(btn('Ask about installation', install_wa, 'wa', 'chat'), btn('See water purifiers', url('products'), 'line', 'drop')),
+              side=side_card(install_wa, 'Send a photo of the wall where the purifier will go.'))
+        + related(links_except('/water-purifier-installation'), band=True))
+    service_page('water-purifier-installation', 'Water purifier installation.',
                  'Buying a purifier, or moving one to a new house? Here is what a good installation needs, and what to send us so we can confirm the charges.',
                  'కొత్త వాటర్ ప్యూరిఫైయర్ ఇన్‌స్టాలేషన్, ఇల్లు మారినప్పుడు తీసి మళ్లీ అమర్చడం గురించి మమ్మల్ని అడగండి.',
                  body, FAQ_INSTALL, 'Water Purifier Installation in Avancha',
@@ -869,10 +1101,10 @@ def build_installation():
 
 def build_guide():
     trail = [('Home', '/'), ('Buying guide', url('choose-water-purifier'))]
-    content = breadcrumbs(trail) + intro(
-        'BUYING GUIDE', 'RO, UV or UF: which water purifier do you need?',
+    content = page_top(
+        'RO, UV or UF: which water purifier do you need?',
         'The right purifier depends on your water, not on the advert. Here is a simple way to decide, written for homes around Nagarkurnool and Mahabubnagar.',
-        'బోర్ నీరు, మిషన్ భగీరథ నీరు: మీ నీటికి ఏ వాటర్ ప్యూరిఫైయర్ సరైనదో తెలుసుకోండి.') + prose(
+        'బోర్ నీరు, మిషన్ భగీరథ నీరు: మీ నీటికి ఏ వాటర్ ప్యూరిఫైయర్ సరైనదో తెలుసుకోండి.', trail) + prose(
         '<h2>Start with your water source</h2>'
         + bullets([
             ('Borewell water.', 'Often high in dissolved salts (TDS) and hardness, and in parts of Telangana in fluoride. An RO purifier is usually needed.'),
@@ -897,8 +1129,10 @@ def build_guide():
             ('Service nearby.', 'A purifier is only as good as its next filter change.'),
         ])
         + f'<p>Not sure about your water? Call us on <a href="{CALL}">{SHOP["phone_display"]}</a> with your water source, or ask whether we can check its TDS. '
-          f'Then see <a href="{url("products")}">our water purifier models</a>.</p>') + related(links_except('/choose-water-purifier'))
-    content += faq_section('QUESTIONS', 'Good to know.', FAQ_GUIDE)
+          f'Then see <a href="{url("products")}">our water purifier models</a>.</p>',
+        side=side_card(wa(ENQUIRY_CHOICES[0][0]), 'Tell us your water source and family size. We will suggest suitable models.')) \
+        + related(links_except('/choose-water-purifier'), band=True)
+    content += faq_section('Questions people ask', FAQ_GUIDE, 'తరచుగా అడిగే ప్రశ్నలు')
     layout('choose-water-purifier', 'RO, UV or UF? Choosing a Water Purifier in Telangana',
            'Borewell or Mission Bhagiratha water? How to choose between RO, UV and UF purifiers, what TDS means, and what to ask before you buy. From SR Aqua, Avancha.',
            content, 'products', extra_schema=[breadcrumb_schema(trail), faq_schema(FAQ_GUIDE)])
@@ -906,21 +1140,23 @@ def build_guide():
 
 def build_areas():
     trail = [('Home', '/'), ('Areas we serve', url('service-areas'))]
+    village_wa = wa_text('Hello SR Aqua Water Purifiers! Can you visit my village? My village is: ')
     served = ''.join(f'<li><strong>{esc(p)}</strong> <span lang="te">{esc(PLACE_TE.get(p, ""))}</span></li>' for p in SHOP['area_served'])
     nearby = ''.join(f'<li><strong>{esc(name)}</strong> <span lang="te">{esc(te)}</span>, {esc(note)}</li>'
                      for name, te, note in NEARBY if name not in SHOP['area_served'])
-    content = breadcrumbs(trail) + intro(
-        'AREAS WE SERVE', 'Water purifier sales and service around Avancha.',
+    content = page_top(
+        'Water purifier sales and service around Avancha.',
         f'SR Aqua is in Avancha village, Thimmajipet mandal, Nagarkurnool district, between Jadcherla and Nagarkurnool. '
         'Here is where we visit, and how to check whether we can come to you.',
-        'మా షాప్ అవంచ గ్రామం, తిమ్మాజిపేట మండలం, నాగర్‌కర్నూల్ జిల్లాలో ఉంది. మేము మీ ఊరికి రాగలమో కాల్ చేసి తెలుసుకోండి.') + prose(
-        f'<h2>Our shop</h2><p>{address_html()}. <a href="{DIRECTIONS_URL}" target="_blank" rel="noopener noreferrer">Get directions ↗</a></p>'
+        'మా షాప్ అవంచ గ్రామం, తిమ్మాజిపేట మండలం, నాగర్‌కర్నూల్ జిల్లాలో ఉంది. మేము మీ ఊరికి రాగలమో కాల్ చేసి తెలుసుకోండి.', trail) + prose(
+        f'<h2>Our shop</h2><p>{address_html()}. <a href="{DIRECTIONS_URL}" {TARGET_BLANK}>Get directions ↗</a></p>'
         f'<h2>Places we visit</h2><ul>{served}</ul>'
         + (f'<h2>Nearby towns</h2><p>If you live in or around one of these towns, call us with your village and the problem. '
            f'We will tell you whether we can visit and what it will cost.</p><ul>{nearby}</ul>' if nearby else '')
         + f'<p>Call <a href="{CALL}">{SHOP["phone_display"]}</a> or <a href="{CALL2}">{SHOP["phone2_display"]}</a>, '
-          f'or <a href="{wa_text("Hello SR Aqua Water Purifiers! Can you visit my village? My village is: ")}">send your village on WhatsApp</a>.</p>'
-    ) + related(links_except('/service-areas'), 'Our services')
+          f'or <a href="{village_wa}">send your village on WhatsApp</a>.</p>',
+        side=side_card(village_wa, 'Send your village name. We will tell you whether we can visit.')) \
+        + related(links_except('/service-areas'), 'Our services', band=True)
     layout('service-areas', 'Water Purifier Service Areas: Avancha, Nagarkurnool',
            'SR Aqua, Avancha (Thimmajipet mandal): water purifier sales and RO service near Jadcherla, Nagarkurnool, '
            'Mahabubnagar and Kalwakurthy. Call to check your village.',
@@ -935,24 +1171,19 @@ def build_telugu():
         ('ప్యూరిఫైయర్ ఇన్‌స్టాలేషన్', 'కొత్త ప్యూరిఫైయర్, ఇల్లు మారినప్పుడు', url('water-purifier-installation')),
         ('కిచెన్ చిమ్నీలు', 'అమ్మకాలు, ఇన్‌స్టాలేషన్ & రిపేర్', url('chimneys')),
     ]
-    cards = ''.join(f'<a href="{href}"><strong>{esc(a)}</strong><small>{esc(b)} · <span lang="en">English</span></small></a>'
-                    for a, b, href in services)
+    cards = ''.join(cross(name, href, f'{note} · English') for name, note, href in services)
     places = ', '.join(te for _name, te, _note in NEARBY)
-    wa_te = wa_text('నమస్కారం ఎస్.ఆర్ ఆక్వా! నాకు వాటర్ ప్యూరిఫైయర్ గురించి వివరాలు కావాలి.')
-    content = intro('ఎస్.ఆర్ ఆక్వా · అవంచ', 'వాటర్ ప్యూరిఫైయర్ అమ్మకాలు, ఆర్‌ఓ సర్వీస్ & రిపేర్.',
-                    f'{SHOP["name_te"]}: అవంచ గ్రామం, తిమ్మాజిపేట మండలం, నాగర్‌కర్నూల్ జిల్లా. కొత్త వాటర్ ప్యూరిఫైయర్, ఫిల్టర్ మార్పు, '
-                    'రిపేర్ మరియు కిచెన్ చిమ్నీల కోసం కాల్ లేదా వాట్సాప్ చేయండి.') + (
-        f'<section class="container offline-actions"><div class="actions">{button("కాల్ " + SHOP["phone_display"], CALL)}'
-        f'{button("వాట్సాప్ చేయండి", wa_te, True)}</div></section>'
-        f'<section class="container related-links"><h2>మా సేవలు</h2><div>{cards}</div></section>'
+    content = (
+        hero(te=True)
+        + f'<section class="section"><div class="wrap">{section_head("మా సేవలు")}<div class="cross-grid three">{cards}</div></div></section>'
         + prose('<h2>ఏ ప్యూరిఫైయర్ కొనాలి?</h2>'
                 '<p>బోర్ నీటిలో సాధారణంగా TDS (కరిగిన లవణాలు) ఎక్కువగా ఉంటాయి, కాబట్టి ఆర్‌ఓ ప్యూరిఫైయర్ అవసరం అవుతుంది. '
                 'మిషన్ భగీరథ నీరు ముందే శుద్ధి చేయబడుతుంది; దానికి UV లేదా UF సరిపోవచ్చు. మీ నీటికి ఏది సరైనదో మాతో మాట్లాడండి.</p>'
                 f'<h2>మా షాప్</h2><p>అవంచ గ్రామం, తిమ్మాజిపేట మండలం, నాగర్‌కర్నూల్ జిల్లా, తెలంగాణ {SHOP["postal_code"] or ""}<br>'
                 f'యజమాని: {SHOP["proprietor_te"]}<br>ఫోన్: <a href="{CALL}">{SHOP["phone_display"]}</a>, <a href="{CALL2}">{SHOP["phone2_display"]}</a><br>'
-                f'<a href="{DIRECTIONS_URL}" target="_blank" rel="noopener noreferrer">దారి చూడండి ↗</a></p>'
+                f'<a href="{DIRECTIONS_URL}" {TARGET_BLANK}>దారి చూడండి ↗</a></p>'
                 f'<h2>దగ్గరి ప్రాంతాలు</h2><p>{places} పరిసర గ్రామాల వారు: మేము మీ ఊరికి రాగలమో కాల్ చేసి తెలుసుకోండి.</p>')
-        + faq_section('ప్రశ్నలు', 'తరచుగా అడిగే ప్రశ్నలు', FAQ_TE))
+        + faq_section('తరచుగా అడిగే ప్రశ్నలు', FAQ_TE))
     layout('te', 'వాటర్ ప్యూరిఫైయర్ అమ్మకాలు & ఆర్‌ఓ సర్వీస్, అవంచ',
            'అవంచ, తిమ్మాజిపేట, నాగర్‌కర్నూల్: వాటర్ ప్యూరిఫైయర్ అమ్మకాలు, ఆర్‌ఓ ఫిల్టర్ మార్పు, రిపేర్, కిచెన్ చిమ్నీలు. '
            f'కాల్ లేదా వాట్సాప్: {SHOP["phone_display"]}.',
@@ -960,14 +1191,15 @@ def build_telugu():
 
 
 def build_chimneys():
-    chimney_url = wa_text('Hello SR Aqua Water Purifiers! I am interested in a kitchen chimney. Please share available models, pricing, and installation details.')
     body = (
-        '<section class="container chimney-grid"><article><span class="large-number">01</span><h2>Looking for a new chimney?</h2>'
+        '<section class="section"><div class="wrap split">'
+        f'<article class="option-card"><span class="ic">{ic("hood")}</span><h2>Looking for a new chimney?</h2>'
         '<p>Share your kitchen layout, stove size and budget. We’ll discuss available options and installation details.</p>'
-        f'{button("Enquire about chimneys", chimney_url)}</article>'
-        '<article><span class="large-number">02</span><h2>Need chimney service?</h2>'
+        f'{btn("Enquire about chimneys", CHIMNEY_WA, "wa", "chat")}</article>'
+        f'<article class="option-card"><span class="ic">{ic("wrench")}</span><h2>Need chimney service?</h2>'
         '<p>Tell us the brand, model and issue. Add a photo on WhatsApp so we can discuss the next step.</p>'
-        f'{button("Request chimney service", url("service") + "?issue=Kitchen%20chimney%20service%20%2F%20repair", True)}</article></section>'
+        f'{btn("Request chimney service", url("service") + "?issue=Kitchen%20chimney%20service%20%2F%20repair", "line", "arrow")}</article>'
+        '</div></section>'
         + prose('<h2>Choosing a kitchen chimney</h2>'
                 + bullets([
                     ('Size:', 'at least as wide as your stove, usually 60 cm or 90 cm.'),
@@ -985,9 +1217,10 @@ def build_chimneys():
                 + '<h2>Helpful details to send us</h2><ul>'
                 '<li>The width of your stove or hob, and how many burners it has</li>'
                 '<li>A photo of the wall where the chimney will go</li>'
-                '<li>For service: the chimney brand, model and what is wrong</li></ul>')
-        + related(links_except('/chimneys')))
-    service_page('chimneys', 'KITCHEN CHIMNEYS', 'Kitchen chimney sales, installation and repair.',
+                '<li>For service: the chimney brand, model and what is wrong</li></ul>',
+                side=side_card(CHIMNEY_WA, 'Send your stove size and a photo of the wall, or the problem with your chimney.'))
+        + related(links_except('/chimneys'), band=True))
+    service_page('chimneys', 'Kitchen chimney sales, installation and repair.',
                  'Speak with our shop about a new kitchen chimney, installation, cleaning or repair for the one you have.',
                  'కొత్త కిచెన్ చిమ్నీ, ఇన్‌స్టాలేషన్ లేదా చిమ్నీ రిపేర్ కోసం మమ్మల్ని సంప్రదించండి.',
                  body, FAQ_CHIMNEY, 'Kitchen Chimney Sales & Repair in Avancha, Nagarkurnool',
@@ -996,31 +1229,33 @@ def build_chimneys():
 
 
 def build_privacy():
-    privacy = intro('YOUR INFORMATION', 'Privacy at SR Aqua.', 'How enquiry details are handled on this website.') + (
-        '<section class="container prose"><h2>Enquiry forms</h2><p>The forms on this site prepare a WhatsApp message on your device. They do not send or store your name, locality, model, or message on a website database. You choose whether to send the message in WhatsApp.</p>'
+    content = page_top('Privacy at SR Aqua.', 'How enquiry details are handled on this website.') + prose(
+        '<h2>Enquiry forms</h2><p>The forms on this site prepare a WhatsApp message on your device. They do not send or store your name, locality, model, or message on a website database. You choose whether to send the message in WhatsApp.</p>'
         '<h2>WhatsApp and phone calls</h2><p>If you send a message or call us, the information you share is received by SR Aqua Water Purifiers to respond to your product or service enquiry. WhatsApp and other external services operate under their own privacy policies.</p>'
         '<h2>Website delivery</h2><p>The website does not add advertising trackers or analytics scripts. The hosting provider may process technical connection information to deliver and protect the website. Your browser may keep a copy of the offline page so it can still show the shop’s phone number when there is no internet.</p>'
-        f'<h2>Questions</h2><p>For questions about information you have shared with our shop, call <a href="{CALL}">{SHOP["phone_display"]}</a>.</p></section>')
-    layout('privacy', 'Privacy', 'Information about enquiry forms and contacting SR Aqua Water Purifiers through WhatsApp.', privacy)
+        f'<h2>Questions</h2><p>For questions about information you have shared with our shop, call <a href="{CALL}">{SHOP["phone_display"]}</a>.</p>')
+    layout('privacy', 'Privacy', 'Information about enquiry forms and contacting SR Aqua Water Purifiers through WhatsApp.', content)
 
 
 def build_not_found():
-    content = intro('PAGE NOT FOUND', 'This page isn’t here.',
-                    'The link may be old or mistyped. Try one of these pages, or call the shop.',
-                    'ఈ పేజీ దొరకలేదు. క్రింది పేజీలు చూడండి లేదా షాప్‌కు కాల్ చేయండి.') + (
-        '<section class="container notfound-links"><ul>'
-        f'<li><a href="{url("products")}">Water purifiers</a></li><li><a href="{url("chimneys")}">Kitchen chimneys</a></li>'
-        f'<li><a href="{url("service")}">Service & repair</a></li><li><a href="{url("contact")}">Contact & directions</a></li></ul>'
-        f'<div class="actions">{button("Call " + SHOP["phone_display"], CALL)}{button("Chat on WhatsApp", wa(), True)}</div></section>')
+    content = page_top('This page isn’t here.', 'The link may be old or mistyped. Try one of these pages, or call the shop.',
+                       'ఈ పేజీ దొరకలేదు. క్రింది పేజీలు చూడండి లేదా షాప్‌కు కాల్ చేయండి.',
+                       actions=btn_row(btn('Call ' + SHOP['phone_display'], CALL, 'primary', 'phone'),
+                                       btn('Chat on WhatsApp', wa(), 'wa', 'chat'))) + (
+        '<section class="section"><div class="wrap"><div class="cross-grid">'
+        + cross('Water purifiers', url('products'), 'See the models and ask the price')
+        + cross('Kitchen chimneys', url('chimneys'), 'Sales, installation and repair')
+        + cross('Service & repair', url('service'), 'Filter change, leaks, low water flow')
+        + cross('Contact & directions', url('contact'), 'Phone, WhatsApp and the shop address')
+        + '</div></div></section>')
     layout('404', 'Page not found', 'This page could not be found on the SR Aqua Water Purifiers website.', content, indexable=False)
 
 
 def build_offline():
-    content = intro('NO INTERNET', 'You’re offline.',
-                    'Check your mobile data or Wi-Fi and try again. You can still call the shop.',
-                    'ఇంటర్నెట్ లేదు. మీరు షాప్‌కు కాల్ చేయవచ్చు.') + (
-        f'<section class="container offline-actions"><div class="actions">{button("Call " + SHOP["phone_display"], CALL)}'
-        f'{button("Call " + SHOP["phone2_display"], CALL2, True)}</div></section>')
+    content = page_top('You’re offline.', 'Check your mobile data or Wi-Fi and try again. You can still call the shop.',
+                       'ఇంటర్నెట్ లేదు. మీరు షాప్‌కు కాల్ చేయవచ్చు.',
+                       actions=btn_row(btn('Call ' + SHOP['phone_display'], CALL, 'primary', 'phone'),
+                                       btn('Call ' + SHOP['phone2_display'], CALL2, 'line', 'phone')))
     layout('offline', 'Offline', 'You are offline. Call SR Aqua Water Purifiers.', content, indexable=False)
 
 
@@ -1038,7 +1273,7 @@ def build_manifest():
         'display': 'standalone',
         'lang': 'en-IN',
         'background_color': '#ffffff',
-        'theme_color': '#073e43',
+        'theme_color': THEME_COLOR,
         'icons': [
             {'src': '/assets/icon-192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any'},
             {'src': '/assets/icon-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any'},

@@ -25,9 +25,16 @@ def main():
     for width in (240, 400, 720):
         save_webp(logo, OUT / f'sr-aqua-logo-v19-{width}.webp', width, quality=85)
 
-    hero = Image.open(SRC / 'clear-water.png').convert('RGB')
-    for width in (640, 960):
-        save_webp(hero, OUT / f'clear-water-hero-{width}.webp', width, quality=78)
+    # The droplet alone (no wordmark) for the compact page header.
+    top = logo.crop((0, 0, logo.width, 945))
+    left, upper, right, lower = top.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox()
+    mark = logo.crop((left - 8, upper - 8, right + 8, lower + 8))
+    save_webp(mark, OUT / 'sr-aqua-mark-v1-100.webp', 100, quality=85)
+
+    # Real photos from the shop, used on the home page.
+    for name in ('showroom-selection', 'filter-service'):
+        photo = Image.open(SRC / 'products' / f'{name}.jpg').convert('RGB')
+        save_webp(photo, OUT / f'{name}-600.webp', 600, quality=78)
 
     for slug in PRODUCTS:
         master = Image.open(SRC / 'products' / f'{slug}-clean.png').convert('RGB')
