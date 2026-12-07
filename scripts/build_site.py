@@ -3,7 +3,7 @@ import html, json
 from urllib.parse import quote
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'dist'
-BASE='https://rr-filters-hyderabad.calmpearl17.chatgpt.site'
+BASE='https://sraquafilters.com'
 models=[
  ('aqua-era-silk','Aqua ERA Silk','Champagne','A champagne finish with a ribbed front panel and a centrally placed dispensing tap.'),
  ('postik-p51','Postik P51','Blue','A blue cabinet with a front dispensing tap and indicator panel.'),

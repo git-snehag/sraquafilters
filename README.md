@@ -1,6 +1,8 @@
 # SR Aqua Water Purifiers
 
-Public site: https://rr-filters-hyderabad.calmpearl17.chatgpt.site
+Target custom domain: https://sraquafilters.com
+
+Original hosted site: https://rr-filters-hyderabad.calmpearl17.chatgpt.site
 
 Static website in `dist/`, published on the existing Sites project. Hosting identity is in `.openai/hosting.json`; preserve it when updating this site.
 
@@ -70,3 +72,16 @@ Logo lettering revision 19 changes only the large SR Aqua wordmark to solid dark
 Repository: https://github.com/git-snehag/sraquafilters
 
 Imported from published Sites version 29 (source commit `d605a327f1820780b531f1f96c0abfda7f49ffbc`). The `dist/` files match that version. Pushing to GitHub alone does not redeploy the existing Sites website.
+
+## Cloudflare Pages setup
+
+Connect `git-snehag/sraquafilters` in Cloudflare Workers & Pages → Create application → Continue to Pages → Import an existing Git repository.
+
+- Production branch: `main`
+- Framework preset: None
+- Build command: `python3 scripts/build_site.py && python3 scripts/check_site.py`
+- Build output directory: `dist`
+- Root directory: leave blank (repository root)
+- Plan: Free; no Functions, database, or paid services required
+
+After the first successful deployment, add `sraquafilters.com` in the Pages project's Custom domains tab and follow Cloudflare's DNS setup. The earlier ChatGPT Sites A and TXT records are not the Pages hosting configuration. Domain renewal remains a separate charge. Account connection and domain activation are pending; this repository preparation does not create a Cloudflare project.
