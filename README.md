@@ -19,7 +19,9 @@ Proprietor: Gangula Ravinder Reddy. Call / WhatsApp 93978 86776. Second number 9
 | Image masters and old logo versions | `source-assets/` (not deployed) |
 | Design history and image-edit prompts | `docs/` |
 
-`scripts/build_site.py` writes every HTML page, `404.html`, `offline.html`, `manifest.webmanifest`, `sw.js`, `sitemap.xml` and `robots.txt` into `dist/`. Do not edit those files by hand. Commit the regenerated `dist/` with your change.
+`scripts/build_site.py` writes every HTML page, `404.html`, `offline.html`, `manifest.webmanifest`, `sw.js`, `sitemap.xml`, `robots.txt` and `_redirects` into `dist/`. Do not edit those files by hand. Commit the regenerated `dist/` with your change.
+
+Search (SEO) decisions, the keyword map and what each page targets are in [`docs/SEO.md`](docs/SEO.md). Read it before adding or renaming pages.
 
 ```sh
 python3 scripts/build_site.py && python3 scripts/check_site.py   # build and check
@@ -28,11 +30,13 @@ npx wrangler dev                                                 # preview with 
 python3 scripts/make_images.py                                   # only after replacing an image master (needs Pillow)
 ```
 
-`check_site.py` fails on broken links or images, links that end in `.html`, missing titles, descriptions or canonical URLs, invalid structured data, images over 300 KB, stale `?v=` hashes, wrong WhatsApp numbers, an incomplete sitemap or an uninstallable manifest.
+`check_site.py` fails on broken links or images, links that end in `.html`, missing titles, descriptions or canonical URLs, invalid structured data, FAQ data that does not match the questions on the page, one-sided hreflang links, a robots.txt that blocks the site or lacks the sitemap, a page without a 301 in `_redirects`, images over 300 KB, stale `?v=` hashes, wrong WhatsApp numbers, an incomplete sitemap or an uninstallable manifest.
 
 ### Page addresses
 
-Pages use clean URLs: `/products`, `/products/dolphin`, `/service`, `/contact`. Cloudflare serves `contact.html` for `/contact` and redirects `/contact.html` to `/contact`, so internal links, canonical tags and the sitemap must never use `.html`. `check_site.py` enforces this.
+Pages use clean URLs: `/products`, `/products/dolphin`, `/service`, `/contact`. Cloudflare serves `contact.html` for `/contact`, so internal links, canonical tags and the sitemap must never use `.html`. `check_site.py` enforces this.
+
+On its own, Cloudflare answers `/contact.html` with a temporary 307 redirect. The generated `dist/_redirects` file turns each of those into a permanent 301, which is what search engines want. After a deploy, `curl -sI https://sraquafilters.com/contact.html` should show `301` and `location: /contact`.
 
 ### Phones and the installable app
 
@@ -47,8 +51,10 @@ These values are left empty or marked "OWNER" in `scripts/build_site.py`. Nothin
 - **Opening hours** (`SHOP['opening_hours']`): shown on the contact page and footer and sent to Google once filled in.
 - **Google Business Profile link** (`SHOP['google_business_url']`): create or claim the profile at business.google.com with the same name, phone and map pin, then paste its share link. The map links switch to it automatically.
 - **PIN code**: 509302 is India Post's PIN for Avancha. Please confirm.
-- **Villages and towns served** (`SHOP['area_served']`).
-- **Specifications and a starting price for each model** (`MODELS[...]['specs']`): brand, purification type, tank size, "price from". A specification table appears on the model page once any value is filled in.
+- **Villages and towns served** (`SHOP['area_served']`). Only places listed here are shown as "places we visit" and sent to Google. Nearby towns in `NEARBY` are shown as "call to check" until the owner confirms them.
+- **Other listings** (`SHOP['profiles']`): Justdial, Facebook, Instagram and similar links, once they exist. They are sent to Google as `sameAs`.
+- **Specifications and a starting price for each model** (`MODELS[...]['specs']`): brand, purification type, tank size, "price from" (a whole number of rupees, such as `12500`). A specification table appears on the model page once any value is filled in, and a model with a price also gets Google Product data.
+- **Annual maintenance plans (AMC)**: the service page only says "ask us". If the shop offers one, describe it there with its real terms.
 - **Telugu text**: written for this site; a native speaker should read it once.
 
 ## Hosting on Cloudflare
@@ -66,7 +72,7 @@ The site is deployed as Cloudflare Workers static assets (`wrangler.jsonc`), bui
 2. **HTTPS.** SSL/TLS → Edge Certificates: turn on "Always Use HTTPS"; set minimum TLS 1.2. Leave Cloudflare's own HSTS setting off, because `_headers` already sends HSTS and two copies would conflict.
 3. **Do not rewrite pages.** Speed → Optimization: keep Rocket Loader off. Scrape Shield: keep Email Address Obfuscation off. Both inject scripts that the site's Content-Security-Policy blocks.
 4. **Caching.** Do not add a "Cache Everything" or similar Cache Rule for HTML pages. Pages must be revalidated so that updates show at once; images, CSS and JS already get long cache headers from `_headers`.
-5. **Bots.** If WhatsApp or Facebook link previews stop showing, check Security → Bots: Bot Fight Mode can block preview crawlers.
+5. **Bots.** If WhatsApp or Facebook link previews stop showing, check Security → Bots: Bot Fight Mode can block preview crawlers. If Cloudflare's managed robots.txt (AI Crawl Control) is turned on, it adds its own lines to `robots.txt`; open https://sraquafilters.com/robots.txt afterwards and check that it still ends with the sitemap line and does not disallow Googlebot or Bingbot.
 6. **Analytics (optional).** Cloudflare Web Analytics is cookieless. Its script is blocked by the current Content-Security-Policy; allow `https://static.cloudflareinsights.com` in `script-src` and `https://cloudflareinsights.com` in `connect-src` in `_headers` before turning it on.
 7. **Preview builds (optional).** Workers Builds can upload a preview version for branches other than `main`, which lets you test a pull request on a phone before merging. Disable them if unused.
 8. **Access.** The public shop must not sit behind Cloudflare Access.
@@ -83,7 +89,7 @@ curl -sI https://sraquafilters.com/no-such-page | head -1                       
 
 ### Google Search Console
 
-Add `sraquafilters.com` as a Domain property (Cloudflare can add the DNS verification record for you), submit `https://sraquafilters.com/sitemap.xml`, and use URL Inspection on the home page to request indexing.
+Add `sraquafilters.com` as a Domain property (Cloudflare can add the DNS verification record for you), submit `https://sraquafilters.com/sitemap.xml`, and use URL Inspection on the home page to request indexing. Then do the same in Bing Webmaster Tools, which can import the site straight from Search Console. The owner's full off-site plan (Google Business Profile, reviews, directory listings) is summarised in `docs/SEO.md`.
 
 ## Legacy hosting
 

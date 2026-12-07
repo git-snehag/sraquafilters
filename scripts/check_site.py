@@ -43,6 +43,7 @@ class Page(HTMLParser):
         self.json, self.json_text, self.schemas = False, '', []
         self.lang = self.description = self.canonical = self.noindex = self.manifest = self.touch_icon = False
         self.viewport = ''
+        self.hreflang, self.summaries, self.in_summary = {}, [], False
 
     def error(self, message):
         errors.append(f'{self.path.relative_to(ROOT)}: {message}')
@@ -99,6 +100,10 @@ class Page(HTMLParser):
                 self.error(f'{a.get("property")} uses .html')
         if tag == 'link' and a.get('rel') == 'canonical':
             self.canonical = a.get('href', '')
+        if tag == 'link' and a.get('rel') == 'alternate' and a.get('hreflang'):
+            self.hreflang[a['hreflang']] = a.get('href', '')
+        if tag == 'summary':
+            self.in_summary, self.summary_text = True, ''
         if tag == 'link' and a.get('rel') == 'manifest':
             self.manifest = True
         if tag == 'link' and a.get('rel') == 'apple-touch-icon':
@@ -120,8 +125,13 @@ class Page(HTMLParser):
     def handle_data(self, data):
         if self.json:
             self.json_text += data
+        if self.in_summary:
+            self.summary_text += data
 
     def handle_endtag(self, tag):
+        if tag == 'summary' and self.in_summary:
+            self.summaries.append(self.summary_text.strip())
+            self.in_summary = False
         if tag == 'script' and self.json:
             try:
                 self.schemas.append(json.loads(self.json_text))
@@ -142,6 +152,20 @@ def check_schema(page):
             page.error(f'Store structured data is missing {key}')
     if shop.get('telephone') != f'+{WHATSAPP}':
         page.error('Store telephone does not match the WhatsApp number')
+    for item in graph:
+        kind = item.get('@type')
+        if kind == 'FAQPage':
+            questions = [q.get('name') for q in item.get('mainEntity', [])]
+            if questions != page.summaries:
+                page.error('FAQPage data does not match the questions shown on the page')
+        if kind == 'Service' and item.get('provider', {}).get('@id') != shop.get('@id'):
+            page.error('Service data must name the shop as provider')
+        if kind == 'BreadcrumbList':
+            for crumb in item.get('itemListElement', []):
+                if not str(crumb.get('item', '')).startswith(BASE + '/'):
+                    page.error('breadcrumb item must be an absolute site URL')
+        if kind == 'Product' and not item.get('offers'):
+            page.error('Product data without offers is rejected by Google; leave it out until there is a price')
 
 
 def main():
@@ -171,6 +195,33 @@ def main():
         if page.canonical != expected:
             page.error(f'canonical should be {expected}, found {page.canonical or "none"}')
         indexable.append(expected)
+
+    # hreflang pairs must point at each other and at real, indexable pages.
+    alternates = {}
+    for path in pages:
+        page = Page(path)
+        page.feed(path.read_text(encoding='utf-8'))
+        if page.hreflang:
+            alternates[page.canonical] = page.hreflang
+    for canonical, links in alternates.items():
+        if canonical not in links.values():
+            errors.append(f'{canonical}: hreflang links must include the page itself')
+        for lang, href in links.items():
+            if href not in indexable:
+                errors.append(f'{canonical}: hreflang {lang} points at a missing page {href}')
+            elif alternates.get(href) != links:
+                errors.append(f'{canonical}: hreflang {lang} page {href} does not link back the same way')
+
+    robots = (ROOT / 'robots.txt').read_text(encoding='utf-8')
+    if f'Sitemap: {BASE}/sitemap.xml' not in robots or any(
+            line.strip().lower() == 'disallow: /' for line in robots.splitlines()):
+        errors.append('robots.txt must list the sitemap and must not block the site')
+
+    redirects = (ROOT / '_redirects').read_text(encoding='utf-8')
+    for clean in indexable:
+        path = clean[len(BASE):]
+        if path != '/' and f'{path}.html {path} 301' not in redirects:
+            errors.append(f'_redirects has no 301 from {path}.html')
 
     sitemap = ET.parse(ROOT / 'sitemap.xml')
     locs = sorted(el.text for el in sitemap.iter('{http://www.sitemaps.org/schemas/sitemap/0.9}loc'))
