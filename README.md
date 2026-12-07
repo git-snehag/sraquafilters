@@ -11,11 +11,11 @@ Proprietor: Gangula Ravinder Reddy. Call / WhatsApp 93978 86776. Second number 9
 | What | Where |
 | --- | --- |
 | Shop facts (phones, address, PIN, map pin, hours, Google profile), models, page text | `scripts/build_site.py` (`SHOP` and `MODELS` at the top) |
-| Styles | `dist/style.css` |
-| Forms, catalogue search, photo viewer, offline support | `dist/app.js` |
+| Styles (design notes at the top of the file) | `dist/style.css` |
+| Forms, header menu, photo viewer, offline support | `dist/app.js` |
 | WhatsApp number used by the forms | `dist/config.js` (keep in step with `SHOP['whatsapp']`) |
 | Security and cache headers | `dist/_headers` |
-| Images served by the site | `dist/assets/` (resized copies, made by `scripts/make_images.py`) |
+| Images served by the site | `dist/assets/` (resized copies made by `scripts/make_images.py`; water-drop artwork made by `scripts/make_water_marks.py`) |
 | Image masters and old logo versions | `source-assets/` (not deployed) |
 | Design history and image-edit prompts | `docs/` |
 
@@ -28,6 +28,7 @@ python3 scripts/build_site.py && python3 scripts/check_site.py   # build and che
 node --check dist/app.js                                         # JavaScript syntax
 npx wrangler dev                                                 # preview with Cloudflare's clean URLs
 python3 scripts/make_images.py                                   # only after replacing an image master (needs Pillow)
+python3 scripts/make_water_marks.py                              # only after changing the water-drop artwork
 ```
 
 `check_site.py` fails on broken links or images, links that end in `.html`, missing titles, descriptions or canonical URLs, invalid structured data, FAQ data that does not match the questions on the page, one-sided hreflang links, a robots.txt that blocks the site or lacks the sitemap, a page without a 301 in `_redirects`, images over 300 KB, stale `?v=` hashes, wrong WhatsApp numbers, an incomplete sitemap or an uninstallable manifest.
@@ -40,7 +41,7 @@ On its own, Cloudflare answers `/contact.html` with a temporary 307 redirect. Th
 
 ### Phones and the installable app
 
-The site is built for Chrome on Android and Safari on iPhone first: the mobile header scrolls away, a Call / WhatsApp bar stays at the bottom, text is at least 11 px (12 px and up for anything a customer reads), form fields are 16 px so iPhone Safari does not zoom, and notched phones get safe-area padding.
+The site is built for Chrome on Android and Safari on iPhone first: a compact header with a Menu button and a Telugu / English link stays at the top, a Call / WhatsApp bar stays at the bottom, body text is 17 px and no text is smaller than 13 px, form fields are 17 px so iPhone Safari does not zoom, and notched phones get safe-area padding. Layouts are checked at 360 and 390 px wide (common Android phones and iPhones) and on desktop.
 
 It is also an installable web app. On Android, Chrome offers "Install app" (or menu → Add to Home screen). On iPhone, Safari → Share → Add to Home Screen. The app opens full screen with the SR Aqua icon. Without internet, the service worker (`sw.js`) shows an offline page with both phone numbers, which still work as calls. No native iOS or Android app is involved.
 

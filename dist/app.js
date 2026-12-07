@@ -1,6 +1,6 @@
 'use strict';
-// SR Aqua Water Purifiers: enquiry forms that prepare a WhatsApp message, catalogue
-// search, product photo viewer and the offline page for the installed web app.
+// SR Aqua Water Purifiers: enquiry forms that prepare a WhatsApp message, the header
+// menu, the product photo viewer and the offline page for the installed web app.
 
 function buildWhatsAppMessage(type, data = {}) {
   const service = type === 'repair';
@@ -15,6 +15,8 @@ function buildWhatsAppMessage(type, data = {}) {
     ['interest', te ? 'కావలసినది' : 'Interested in'],
     ['issue', te ? 'సమస్య / సర్వీస్' : 'Service required'],
     ['model', te ? 'బ్రాండ్ / మోడల్' : 'Brand / model'],
+    ['source', te ? 'నీటి వనరు' : 'Water source'],
+    ['people', te ? 'ఇంట్లో ఎంతమంది' : 'People at home'],
     ['details', te ? 'వివరాలు' : 'Details'],
   ];
   fields.forEach(([key, label]) => {
@@ -59,11 +61,25 @@ document.querySelectorAll('[data-contact-form]').forEach((form) => {
     const pressed = event.submitter && event.submitter.value;
     const data = Object.fromEntries(new FormData(form));
     data.language = (pressed || language) === 'te' ? 'te' : 'en';
+    let type = form.dataset.contactForm;
     form.querySelectorAll('select').forEach((select) => {
       const option = select.options[select.selectedIndex];
-      if (option && option.dataset.te) data[select.name + '_te'] = option.dataset.te;
+      if (!option) return;
+      if (option.dataset.te) data[select.name + '_te'] = option.dataset.te;
+      // The contact page has one list for buying and for service: a service choice makes it a service request.
+      if (option.dataset.kind === 'repair') type = 'repair';
     });
-    const url = buildWhatsAppURL(form.dataset.contactForm, data, window.SR_FILTERS_CONFIG || {});
+    // Fixed values (such as "Help choosing a water purifier") carry their Telugu text too.
+    form.querySelectorAll('input[type="hidden"][data-te]').forEach((input) => {
+      data[input.name + '_te'] = input.dataset.te;
+    });
+    if (type === 'repair' && data.interest && !data.issue) {
+      data.issue = data.interest;
+      data.issue_te = data.interest_te;
+      delete data.interest;
+      delete data.interest_te;
+    }
+    const url = buildWhatsAppURL(type, data, window.SR_FILTERS_CONFIG || {});
     if (!url) {
       form.querySelector('.form-status').textContent = 'WhatsApp is unavailable. Please call 93978 86776. / వాట్సాప్ అందుబాటులో లేదు. దయచేసి 93978 86776 కి కాల్ చేయండి.';
       return;
@@ -72,19 +88,20 @@ document.querySelectorAll('[data-contact-form]').forEach((form) => {
   });
 });
 
-const search = document.querySelector('#product-search');
-if (search) {
-  const cards = [...document.querySelectorAll('[data-product]')];
-  search.addEventListener('input', () => {
-    const term = search.value.trim().toLowerCase();
-    let count = 0;
-    cards.forEach((card) => {
-      card.hidden = !card.dataset.product.includes(term);
-      if (!card.hidden) count++;
-    });
-    document.querySelector('#product-count').textContent = count;
-    document.querySelector('#no-results').hidden = count !== 0;
+// Header menu on phones (a <details> element, so it also opens without JavaScript):
+// close it when tapping elsewhere, on Escape, and when coming back to the page.
+const menu = document.querySelector('details.menu');
+if (menu) {
+  document.addEventListener('click', (event) => {
+    if (menu.open && !menu.contains(event.target)) menu.open = false;
   });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && menu.open) {
+      menu.open = false;
+      menu.querySelector('summary').focus();
+    }
+  });
+  window.addEventListener('pageshow', () => { menu.open = false; });
 }
 
 const dialog = document.querySelector('.photo-dialog');

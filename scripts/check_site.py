@@ -44,6 +44,7 @@ class Page(HTMLParser):
         self.lang = self.description = self.canonical = self.noindex = self.manifest = self.touch_icon = False
         self.viewport = ''
         self.hreflang, self.summaries, self.in_summary = {}, [], False
+        self.details = []  # class of each open <details>, to tell the header menu from questions
 
     def error(self, message):
         errors.append(f'{self.path.relative_to(ROOT)}: {message}')
@@ -102,7 +103,10 @@ class Page(HTMLParser):
             self.canonical = a.get('href', '')
         if tag == 'link' and a.get('rel') == 'alternate' and a.get('hreflang'):
             self.hreflang[a['hreflang']] = a.get('href', '')
-        if tag == 'summary':
+        if tag == 'details':
+            self.details.append(a.get('class') or '')
+        # Questions are <details><summary>; the header menu's "Menu" button is not one of them.
+        if tag == 'summary' and 'menu' not in (self.details[-1] if self.details else '').split():
             self.in_summary, self.summary_text = True, ''
         if tag == 'link' and a.get('rel') == 'manifest':
             self.manifest = True
@@ -129,6 +133,8 @@ class Page(HTMLParser):
             self.summary_text += data
 
     def handle_endtag(self, tag):
+        if tag == 'details' and self.details:
+            self.details.pop()
         if tag == 'summary' and self.in_summary:
             self.summaries.append(self.summary_text.strip())
             self.in_summary = False

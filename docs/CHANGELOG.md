@@ -1,6 +1,18 @@
 # Design history
 
-Logo, colour and layout revisions made before December 2026, moved here from the README. Image masters named below now live in `source-assets/`; the site serves resized WebP copies from `dist/assets/`. Prompts used for the image edits are in `docs/design-notes/`.
+Logo, colour and layout revisions, newest first. The entries before December 2026 were moved here from the README. Image masters named below now live in `source-assets/`; the site serves resized WebP copies from `dist/assets/`. Prompts used for the image edits are in `docs/design-notes/`.
+
+## Fresh aqua redesign (December 2026)
+
+The whole site was redesigned after the owner reviewed sample pages. Choices the owner made: light "fresh aqua" colours (pale aqua surfaces, deep teal headings and Call buttons, WhatsApp in its own green) instead of the darker blue and green first sample, and clear aqua water drops as decoration. The owner rejected grey-rimmed bubbles and large translucent circles because they looked like oil marks, so the drops have no grey rims and never sit behind text or the Call / WhatsApp buttons.
+
+- Compact 64 px header with the droplet logo, a Menu button and a Telugu / English link; full navigation and a Call button on wide screens.
+- Home page opens with who and where, Call and WhatsApp buttons and three real purifiers from the shop (the stock kitchen photo was retired), then "What do you need?" tiles, all six models with an Ask price button, service links, real shop photos, the owner's numbers, the shop banner with directions, and the questions.
+- Every model card has an Ask price button that opens WhatsApp with the model named. The purifiers page has a two-question "Not sure which one?" helper.
+- The contact page has one list for buying and for service; a service choice sends a service request.
+- Service and guide pages have a Call / WhatsApp card beside the text on wide screens.
+- The animated logo now appears on the About page only. Fonts are the phone's own, as before.
+- Titles, descriptions, canonical links, structured data and the sitemap are unchanged. The home and contact page headings changed; no internal links were lost.
 
 ## Supplied logo update
 
