@@ -96,6 +96,10 @@ MODELS = [
      'description': 'A rounded white cabinet with a translucent lavender front.'},
 ]
 
+# Kitchen chimneys. OWNER TODO: the chimney brands the shop sells, for example ['Brand A', 'Brand B'].
+# Until this is filled in, the chimney pages ask customers what is in stock instead of naming brands.
+CHIMNEY_BRANDS = []
+
 # Form choices: English value (sent to the shop) and Telugu text (used when the
 # customer sends the message in Telugu).
 ENQUIRY_CHOICES = (
@@ -144,15 +148,18 @@ FAQ_SERVICE = [
     ('What will the service cost?',
      'We confirm the visit charge and the cost of any parts with you before starting the work.'),
 ]
+# The chimney questions are split by page (buying here; installation, cleaning, repair and the buying guide
+# further down). A question appears on one page only: check_site.py fails on a repeat.
 FAQ_CHIMNEY = [
-    ('What size of kitchen chimney do I need?',
-     'A common rule is a chimney at least as wide as your stove: about 60 cm for a 2 or 3 burner stove and about 90 cm for a 3 or 4 burner stove. '
-     'Send us your stove size and a photo of the wall and we will suggest options.'),
-    ('How often should chimney filters be cleaned?',
-     'With Indian cooking, baffle and mesh filters usually need washing every few weeks. Auto-clean chimneys still need their oil cup emptied. '
-     'Follow your chimney’s manual, or ask us for a service.'),
-    ('Do you install and repair chimneys?',
-     'Yes, we sell, install and repair kitchen chimneys. Tell us the brand, model and problem so we can confirm the charges.'),
+    ('Can I get a chimney price on WhatsApp?',
+     'Yes. Send your stove’s width, a photo of the wall above it and your budget. '
+     'We will reply with suitable chimneys, their prices and the installation details.'),
+    ('Which chimney brands do you sell?',
+     (f'We usually have {", ".join(CHIMNEY_BRANDS)}. ' if CHIMNEY_BRANDS else '')
+     + 'Ask us what is in stock. We will tell you the models we can supply, with their price and warranty.'),
+    ('Do you install, clean and repair chimneys?',
+     'Yes. We sell, install, clean and repair kitchen chimneys. Tell us the brand, model and what you need, '
+     'and we will confirm the charges before any visit.'),
 ]
 
 CALL = f"tel:{SHOP['phone']}"
@@ -233,7 +240,8 @@ SPRITE = ('<svg class="visually-hidden" width="0" height="0" aria-hidden="true" 
 # The icon shown on a link card, by page.
 LINK_ICONS = {'/water-filter-replacement': 'filter', '/service': 'wrench', '/water-purifier-installation': 'home',
               '/choose-water-purifier': 'book', '/chimneys': 'hood', '/service-areas': 'map', '/products': 'drop',
-              '/contact': 'phone', '/about': 'user'}
+              '/contact': 'phone', '/about': 'user', '/kitchen-chimney-installation': 'home',
+              '/kitchen-chimney-cleaning': 'filter', '/kitchen-chimney-repair': 'wrench', '/choose-kitchen-chimney': 'book'}
 
 # Colour dot shown next to each model's finish (classes in style.css). A model without one shows no dot.
 SWATCH = {'aqua-era-silk': 'champagne', 'postik-p51': 'blue', 'newdrop-leo': 'dark',
@@ -442,7 +450,7 @@ def business_schema():
         '@id': f'{BASE}/#shop',
         'name': SHOP['name'],
         'alternateName': [SHOP['short_name'], SHOP['name_te']],
-        'description': ('Water purifier and kitchen chimney sales, installation, filter replacement and repair '
+        'description': ('Water purifier and kitchen chimney sales, installation, filter replacement, cleaning and repair '
                         f"in {SHOP['village']}, {SHOP['mandal']} mandal, {SHOP['district']} district, {SHOP['state']}."),
         'url': f'{BASE}/',
         'telephone': SHOP['phone'],
@@ -497,7 +505,10 @@ SERVICES = [
     ('service', 'Water purifier repair and RO service', 'Water purifier repair'),
     ('water-filter-replacement', 'Water filter and RO membrane replacement', 'Water filter replacement'),
     ('water-purifier-installation', 'Water purifier installation', 'Water purifier installation'),
-    ('chimneys', 'Kitchen chimney sales, installation and repair', 'Kitchen chimney installation and repair'),
+    ('chimneys', 'Kitchen chimney sales', 'Kitchen chimney sales'),
+    ('kitchen-chimney-installation', 'Kitchen chimney installation', 'Kitchen chimney installation'),
+    ('kitchen-chimney-cleaning', 'Kitchen chimney cleaning and service', 'Kitchen chimney cleaning'),
+    ('kitchen-chimney-repair', 'Kitchen chimney repair', 'Kitchen chimney repair'),
 ]
 
 
@@ -647,7 +658,7 @@ def layout(key, title, description, content, active='', extra_schema=(), indexab
 <div><p class="name">{SHOP['name']}</p><p lang="te">{SHOP['name_te']}</p>
 <p>Water purifier and kitchen chimney sales, filter change and repair, for village and town homes around Avancha.</p>
 <p lang="te">అన్ని రకముల వాటర్ ఫిల్టర్లు, చిమ్నీలు అమ్మబడును, రిపేర్ చేయబడును.</p></div>
-<div><h2>Explore</h2><nav aria-label="Explore"><a href="{url('products')}">Water purifiers</a><a href="{url('service')}">Purifier repair & RO service</a><a href="{url('water-filter-replacement')}">Filter & membrane change</a><a href="{url('water-purifier-installation')}">Purifier installation</a><a href="{url('choose-water-purifier')}">RO, UV or UF? Buying guide</a><a href="{url('chimneys')}">Kitchen chimneys</a><a href="{url('service-areas')}">Areas we serve</a><a href="{url('about')}">About SR Aqua</a><a href="{url('te')}" lang="te" hreflang="te">తెలుగులో చదవండి</a></nav></div>
+<div><h2>Explore</h2><nav aria-label="Explore"><a href="{url('products')}">Water purifiers</a><a href="{url('service')}">Purifier repair & RO service</a><a href="{url('water-filter-replacement')}">Filter & membrane change</a><a href="{url('water-purifier-installation')}">Purifier installation</a><a href="{url('choose-water-purifier')}">RO, UV or UF? Buying guide</a><a href="{url('chimneys')}">Kitchen chimneys</a><a href="{url('kitchen-chimney-installation')}">Chimney installation</a><a href="{url('kitchen-chimney-cleaning')}">Chimney cleaning & service</a><a href="{url('kitchen-chimney-repair')}">Chimney repair</a><a href="{url('choose-kitchen-chimney')}">Chimney buying guide</a><a href="{url('service-areas')}">Areas we serve</a><a href="{url('about')}">About SR Aqua</a><a href="{url('te')}" lang="te" hreflang="te">తెలుగులో చదవండి</a></nav></div>
 <div><h2>Call or WhatsApp</h2><nav aria-label="Phone numbers"><a href="{CALL}">{SHOP['phone_display']} (call and WhatsApp)</a><a href="{CALL2}">{SHOP['phone2_display']}</a><a href="{wa()}">Chat on WhatsApp</a></nav>
 <h2>Visit the shop</h2><p>{address_html()}</p>{hours}<nav aria-label="Shop details"><a href="{url('contact')}">Shop details</a><a href="{DIRECTIONS_URL}" {TARGET_BLANK}>Get directions · <span lang="te">దారి చూడండి</span></a></nav></div>
 </div>
@@ -672,10 +683,10 @@ def label(english, telugu, optional=False):
     return f'<span class="label-line"><span class="label-text">{english}{opt}</span> <span class="te-l" lang="te">{telugu}</span></span>'
 
 
-def options(choices, kind='', show_te=True):
+def options(choices, kind='', show_te=True, selected=None):
     """<option>s that show English and Telugu; data-te is the Telugu sent when the customer writes in Telugu."""
     data_kind = f' data-kind="{kind}"' if kind else ''
-    return ''.join(f'<option value="{esc(value)}" data-te="{esc(te)}"{data_kind}>'
+    return ''.join(f'<option value="{esc(value)}" data-te="{esc(te)}"{data_kind}{" selected" if value == selected else ""}>'
                    f'{esc(value)}{" · " + esc(te) if show_te and te != value else ""}</option>'
                    for value, te in choices)
 
@@ -687,12 +698,12 @@ def form_buttons():
             '</div>')
 
 
-def contact_form(service=False):
-    """The service page asks only about service. The contact page has one list for buying and for service:
-    picking a service choice turns the message into a service request (see dist/app.js)."""
+def contact_form(service=False, issue=None):
+    """The service pages ask only about service (issue: the choice picked at first). The contact page has one
+    list for buying and for service: picking a service choice turns the message into a service request (see dist/app.js)."""
     if service:
         choose = (f'<label>{label("Service required", "ఏ సర్వీస్ కావాలి?")}'
-                  f'<select name="issue">{options(SERVICE_CHOICES)}</select></label>'
+                  f'<select name="issue">{options(SERVICE_CHOICES, selected=issue)}</select></label>'
                   f'<label>{label("Purifier / appliance model", "బ్రాండ్ / మోడల్", True)}'
                   '<input name="model" maxlength="150" placeholder="Brand and model, if known"></label>')
         question, placeholder = label('Describe the issue', 'సమస్య ఏమిటి?', True), 'Tell us what is happening'
@@ -779,7 +790,7 @@ HOME_SERVICES = [
     ('Water purifier repair', url('service'), 'Leaks, low flow, no water and other issues'),
     ('Installation', url('water-purifier-installation'), 'New purifiers, and moving one to a new house'),
     ('RO, UV or UF?', url('choose-water-purifier'), 'Which purifier suits borewell or Mission Bhagiratha water'),
-    ('Kitchen chimneys', url('chimneys'), 'Sales, installation and repair'),
+    ('Kitchen chimneys', url('chimneys'), 'Sales, installation, cleaning and repair'),
     ('Areas we serve', url('service-areas'), 'Avancha and the villages and towns nearby'),
 ]
 
@@ -807,7 +818,7 @@ def build_home():
           '<p class="small-note">Ask us for the current price, filtration specifications, warranty, and installation details for your chosen model.</p></div></section>'
         + f'<section class="section"><div class="wrap">{section_head("Service, repair and advice", "సర్వీస్, రిపేర్ & సలహా", sub="Already own a purifier? From a filter change to a leak or low water flow, tell us what needs attention.")}'
           f'<div class="cross-grid three">{"".join(cross(*link) for link in HOME_SERVICES)}</div></div></section>'
-        + f'<section class="section band-white"><div class="wrap">{section_head("A real shop you can visit", SHOP["name_te"])}'
+        + f'<section class="section band-white"><div class="wrap">{section_head("Our shop in Avancha", "అవంచలోని మా షాప్")}'
           '<div class="shop-grid"><div class="photos">'
           '<figure><img src="/assets/showroom-selection-600.webp" width="600" height="800" loading="lazy" decoding="async" '
           'alt="Water purifiers on display on the shelves of the SR Aqua shop"><figcaption>Purifiers on display at the shop</figcaption></figure>'
@@ -893,7 +904,7 @@ def build_product(model):
 
 def build_about():
     trail = [('Home', '/'), ('About us', url('about'))]
-    content = page_top('A local shop you can call or visit.',
+    content = page_top('About SR Aqua Water Purifiers.',
                        'We sell water purifiers and kitchen chimneys. We also help with filter changes and repairs in Avancha, Thimmajipet, Nagarkurnool.',
                        crumbs=trail) + (
         '<section class="section"><div class="wrap about-grid"><div class="about-logo">'
@@ -940,9 +951,10 @@ def build_contact():
            content, 'contact', extra_schema=[breadcrumb_schema(trail)])
 
 
-def service_page(key, h1, lead, lead_te, body, faq_items, title, description, crumb, active='service'):
-    """A service page: page top with breadcrumbs, body, FAQ, with Breadcrumb, Service and FAQPage data."""
-    trail = [('Home', '/'), (crumb, url(key))]
+def service_page(key, h1, lead, lead_te, body, faq_items, title, description, crumb, active='service', parent=None):
+    """A service page: page top with breadcrumbs, body, FAQ, with Breadcrumb, Service and FAQPage data.
+    parent: (name, path) of the page above it in the breadcrumb trail, such as the kitchen chimneys page."""
+    trail = [('Home', '/'), *([parent] if parent else []), (crumb, url(key))]
     content = page_top(h1, lead, lead_te, trail) + body
     schema = [breadcrumb_schema(trail), service_schema(key, description)]
     if faq_items:
@@ -966,13 +978,20 @@ SERVICE_LINKS = [
     ('Purifier repair', '/service', 'Low flow, leaks, noise, taste'),
     ('Installation', '/water-purifier-installation', 'New purifiers and house moves'),
     ('RO, UV or UF?', '/choose-water-purifier', 'Which purifier suits your water'),
-    ('Kitchen chimneys', '/chimneys', 'Sales, installation and repair'),
+    ('Kitchen chimneys', '/chimneys', 'Sales, installation, cleaning and repair'),
     ('Areas we serve', '/service-areas', 'Avancha and nearby towns'),
+]
+CHIMNEY_LINKS = [
+    ('Kitchen chimneys', '/chimneys', 'Buy a chimney and ask the price'),
+    ('Chimney cleaning & service', '/kitchen-chimney-cleaning', 'Filters, oil cup and a full service'),
+    ('Chimney repair', '/kitchen-chimney-repair', 'Weak suction, noise, oil dripping'),
+    ('Chimney installation', '/kitchen-chimney-installation', 'Height, duct and power point'),
+    ('Choosing a chimney', '/choose-kitchen-chimney', 'Size, suction and filters'),
 ]
 
 
-def links_except(path):
-    return [link for link in SERVICE_LINKS if link[1] != path][:4]
+def links_except(path, links=SERVICE_LINKS):
+    return [link for link in links if link[1] != path][:4]
 
 
 FAQ_FILTER = [
@@ -1006,6 +1025,9 @@ FAQ_TE = [
      'బ్రాండ్, మోడల్ చెప్పి, ఫోటో వాట్సాప్ చేయండి. సర్వీస్ చేయగలమో లేదో, ఎంత ఖర్చవుతుందో ముందే చెబుతాము.'),
     ('ఫిల్టర్లు ఎంత కాలానికి ఒకసారి మార్చాలి?',
      'మీ నీరు, వాడకాన్ని బట్టి మారుతుంది. చాలా కంపెనీలు సెడిమెంట్, కార్బన్ ఫిల్టర్లను సుమారు 6 నుండి 12 నెలలకు ఒకసారి మార్చమని సూచిస్తాయి. ఆర్‌ఓ మెంబ్రేన్ ఎక్కువ కాలం పనిచేస్తుంది.'),
+    ('చిమ్నీ ఫిల్టర్లు ఎంత కాలానికి ఒకసారి కడగాలి?',
+     'రోజూ వంట చేసే ఇళ్లలో మెష్ ఫిల్టర్లను సుమారు 2 వారాలకు ఒకసారి, బాఫిల్ ఫిల్టర్లను 3 నుండి 4 వారాలకు ఒకసారి కడగాలి. '
+     'వేపుళ్లు ఎక్కువగా చేస్తే ఇంకా త్వరగా కడగాలి. పూర్తి సర్వీస్ కోసం మాకు కాల్ చేయండి.'),
 ]
 
 
@@ -1027,7 +1049,9 @@ def build_service():
                     ('Purifier does not switch on.', 'Power supply, adapter or a control fault.'),
                 ])
                 + f'<p>Filters due? See <a href="{url("water-filter-replacement")}">filter and RO membrane replacement</a>. '
-                  'Ask us whether an annual maintenance plan (AMC) is available for your purifier.</p>',
+                  'Ask us whether an annual maintenance plan (AMC) is available for your purifier.</p>'
+                + f'<p>Kitchen chimney problem? See <a href="{url("kitchen-chimney-repair")}">kitchen chimney repair</a> '
+                  f'or <a href="{url("kitchen-chimney-cleaning")}">chimney cleaning and service</a>.</p>',
                 side=side_card(wa('Purifier repair', 'repair'), 'Send a photo of the problem on WhatsApp. We confirm charges before any visit.'))
         + related(links_except('/service'), band=True))
     service_page('service', 'Water purifier repair and RO service.',
@@ -1153,6 +1177,8 @@ def build_areas():
         f'<h2>Places we visit</h2><ul>{served}</ul>'
         + (f'<h2>Nearby towns</h2><p>If you live in or around one of these towns, call us with your village and the problem. '
            f'We will tell you whether we can visit and what it will cost.</p><ul>{nearby}</ul>' if nearby else '')
+        + f'<p>The same goes for kitchen chimney <a href="{url("kitchen-chimney-installation")}">installation</a>, '
+          f'<a href="{url("kitchen-chimney-cleaning")}">cleaning</a> and <a href="{url("kitchen-chimney-repair")}">repair</a>.</p>'
         + f'<p>Call <a href="{CALL}">{SHOP["phone_display"]}</a> or <a href="{CALL2}">{SHOP["phone2_display"]}</a>, '
           f'or <a href="{village_wa}">send your village on WhatsApp</a>.</p>',
         side=side_card(village_wa, 'Send your village name. We will tell you whether we can visit.')) \
@@ -1169,7 +1195,10 @@ def build_telugu():
         ('ఆర్‌ఓ ఫిల్టర్ (క్యాండిల్) & మెంబ్రేన్ మార్పు', 'సెడిమెంట్, కార్బన్, మెంబ్రేన్, UV', url('water-filter-replacement')),
         ('ప్యూరిఫైయర్ రిపేర్', 'నీరు రాకపోవడం, లీకేజ్, రుచిలో తేడా', url('service')),
         ('ప్యూరిఫైయర్ ఇన్‌స్టాలేషన్', 'కొత్త ప్యూరిఫైయర్, ఇల్లు మారినప్పుడు', url('water-purifier-installation')),
-        ('కిచెన్ చిమ్నీలు', 'అమ్మకాలు, ఇన్‌స్టాలేషన్ & రిపేర్', url('chimneys')),
+        ('కిచెన్ చిమ్నీలు', 'అమ్మకాలు, ఏ చిమ్నీ కొనాలో సలహా', url('chimneys')),
+        ('చిమ్నీ ఇన్‌స్టాలేషన్', 'ఎత్తు, డక్ట్ పైపు, పవర్ పాయింట్', url('kitchen-chimney-installation')),
+        ('చిమ్నీ క్లీనింగ్ & సర్వీస్', 'ఫిల్టర్లు, ఆయిల్ కప్పు, పూర్తి సర్వీస్', url('kitchen-chimney-cleaning')),
+        ('చిమ్నీ రిపేర్', 'పొగ లాగకపోవడం, శబ్దం, నూనె కారడం', url('kitchen-chimney-repair')),
     ]
     cards = ''.join(cross(name, href, f'{note} · English') for name, note, href in services)
     places = ', '.join(te for _name, te, _note in NEARBY)
@@ -1179,6 +1208,10 @@ def build_telugu():
         + prose('<h2>ఏ ప్యూరిఫైయర్ కొనాలి?</h2>'
                 '<p>బోర్ నీటిలో సాధారణంగా TDS (కరిగిన లవణాలు) ఎక్కువగా ఉంటాయి, కాబట్టి ఆర్‌ఓ ప్యూరిఫైయర్ అవసరం అవుతుంది. '
                 'మిషన్ భగీరథ నీరు ముందే శుద్ధి చేయబడుతుంది; దానికి UV లేదా UF సరిపోవచ్చు. మీ నీటికి ఏది సరైనదో మాతో మాట్లాడండి.</p>'
+                '<h2>కిచెన్ చిమ్నీ</h2>'
+                '<p>మేము కిచెన్ చిమ్నీలు అమ్ముతాము, ఇన్‌స్టాల్ చేస్తాము, క్లీనింగ్ మరియు రిపేర్ కూడా చేస్తాము. '
+                'పొగ సరిగా బయటకు పోకపోయినా, శబ్దం పెరిగినా, నూనె కారుతున్నా కాల్ లేదా వాట్సాప్ చేయండి. '
+                'కొత్త చిమ్నీ కోసం మీ స్టవ్ వెడల్పు, గోడ ఫోటో వాట్సాప్ చేయండి.</p>'
                 f'<h2>మా షాప్</h2><p>అవంచ గ్రామం, తిమ్మాజిపేట మండలం, నాగర్‌కర్నూల్ జిల్లా, తెలంగాణ {SHOP["postal_code"] or ""}<br>'
                 f'యజమాని: {SHOP["proprietor_te"]}<br>ఫోన్: <a href="{CALL}">{SHOP["phone_display"]}</a>, <a href="{CALL2}">{SHOP["phone2_display"]}</a><br>'
                 f'<a href="{DIRECTIONS_URL}" {TARGET_BLANK}>దారి చూడండి ↗</a></p>'
@@ -1191,41 +1224,262 @@ def build_telugu():
 
 
 def build_chimneys():
+    """The kitchen chimney hub: buying from the shop, with links to installation, cleaning, repair and the buying guide."""
     body = (
         '<section class="section"><div class="wrap split">'
         f'<article class="option-card"><span class="ic">{ic("hood")}</span><h2>Looking for a new chimney?</h2>'
-        '<p>Share your kitchen layout, stove size and budget. We’ll discuss available options and installation details.</p>'
+        '<p>Share your stove size, kitchen layout and budget. We’ll suggest chimneys we can supply, with prices and installation details.</p>'
         f'{btn("Enquire about chimneys", CHIMNEY_WA, "wa", "chat")}</article>'
         f'<article class="option-card"><span class="ic">{ic("wrench")}</span><h2>Need chimney service?</h2>'
-        '<p>Tell us the brand, model and issue. Add a photo on WhatsApp so we can discuss the next step.</p>'
-        f'{btn("Request chimney service", url("service") + "?issue=Kitchen%20chimney%20service%20%2F%20repair", "line", "arrow")}</article>'
+        '<p>Cleaning, repair or installation: tell us the brand, model and what you need. Add a photo on WhatsApp so we can discuss the next step.</p>'
+        f'{btn("Request chimney service", url("kitchen-chimney-repair") + "#request", "line", "arrow")}</article>'
         '</div></section>'
+        + f'<section class="section"><div class="wrap">{section_head("Chimney service and advice", "చిమ్నీ సర్వీస్ & సలహా")}'
+          f'<div class="cross-grid">{"".join(cross(*link) for link in links_except("/chimneys", CHIMNEY_LINKS))}</div></div></section>'
         + prose('<h2>Choosing a kitchen chimney</h2>'
                 + bullets([
                     ('Size:', 'at least as wide as your stove, usually 60 cm or 90 cm.'),
-                    ('Suction power', '(in m³/hr): more suction suits frequent frying and tadka.'),
-                    ('Filter type:', 'baffle filters handle oil and spices well; auto-clean chimneys collect oil in a cup.'),
-                    ('Ducted or ductless:', 'a duct to the outside removes smoke and heat better, but needs a wall opening.'),
+                    ('Suction', '(in m³/hr): enough for your kitchen and your cooking. Daily frying and tadka need more.'),
+                    ('Filters:', 'baffle filters are washed every few weeks; filterless (auto-clean) chimneys collect oil in a cup that you empty.'),
+                    ('Ducted or ductless:', 'a duct to the outside removes smoke and heat far better, but needs a wall opening or a window.'),
                 ])
-                + '<h2>Common chimney problems</h2>'
-                + bullets([
-                    ('Weak suction.', 'Usually clogged filters or a blocked duct.'),
-                    ('Oil dripping', 'from the filters or the hood.'),
-                    ('Loud noise or vibration', 'from the motor or fan.'),
-                    ('Auto-clean, lights or buttons not working.', '')
-                ])
+                + f'<p>Our <a href="{url("choose-kitchen-chimney")}">guide to choosing a kitchen chimney</a> explains each of these, '
+                  'with a simple way to work out the suction your kitchen needs.</p>'
                 + '<h2>Helpful details to send us</h2><ul>'
                 '<li>The width of your stove or hob, and how many burners it has</li>'
                 '<li>A photo of the wall where the chimney will go</li>'
                 '<li>For service: the chimney brand, model and what is wrong</li></ul>',
                 side=side_card(CHIMNEY_WA, 'Send your stove size and a photo of the wall, or the problem with your chimney.'))
-        + related(links_except('/chimneys'), band=True))
-    service_page('chimneys', 'Kitchen chimney sales, installation and repair.',
-                 'Speak with our shop about a new kitchen chimney, installation, cleaning or repair for the one you have.',
-                 'కొత్త కిచెన్ చిమ్నీ, ఇన్‌స్టాలేషన్ లేదా చిమ్నీ రిపేర్ కోసం మమ్మల్ని సంప్రదించండి.',
-                 body, FAQ_CHIMNEY, 'Kitchen Chimney Sales & Repair in Avancha, Nagarkurnool',
-                 'Kitchen chimney sales, installation, cleaning and repair in Avancha, Thimmajipet, Nagarkurnool. Ask about models, prices and service '
-                 f'on {SHOP["phone_display"]}.', 'Kitchen chimneys', active='chimneys')
+        + related([('Water purifiers', url('products'), 'See the models and ask the price'),
+                   ('Purifier repair', url('service'), 'Low flow, leaks, noise, taste'),
+                   ('Areas we serve', url('service-areas'), 'Avancha and nearby towns'),
+                   ('Contact & directions', url('contact'), 'Phone, WhatsApp and the shop address')],
+                  'More from SR Aqua', band=True))
+    service_page('chimneys', 'Kitchen chimney sales, installation, cleaning and repair.',
+                 'We sell kitchen chimneys at our Avancha shop, and install, clean and repair them. '
+                 'Prices on request: send your stove size and a photo of the wall on WhatsApp.',
+                 'కొత్త కిచెన్ చిమ్నీ, ఇన్‌స్టాలేషన్, క్లీనింగ్ లేదా రిపేర్ కోసం మమ్మల్ని సంప్రదించండి.',
+                 body, FAQ_CHIMNEY, 'Kitchen Chimney Shop in Avancha, Nagarkurnool',
+                 'Buy a kitchen chimney in Avancha, Thimmajipet, Nagarkurnool. Ask prices on WhatsApp, see which size you need, '
+                 'and get installation, cleaning and repair.', 'Kitchen chimneys', active='chimneys')
+
+
+CHIMNEY_PARENT = ('Kitchen chimneys', url('chimneys'))
+
+FAQ_CHIMNEY_INSTALL = [
+    ('Is installation included when I buy a chimney from you?',
+     'It depends on the model and the quotation. We confirm the installation charge, and any extra duct pipe or fittings your kitchen needs, before you buy.'),
+    ('Can you install a chimney I bought online?',
+     'Check the brand’s terms first. Many brands send their own installer, some keep the warranty only if their technician fits the chimney, '
+     'and their terms often leave the wall opening and the power point to you. If the brand cannot install it, tell us the brand and model '
+     'and we will tell you whether we can, and the charge.'),
+]
+
+
+def build_chimney_installation():
+    install_wa = wa_text('Hello SR Aqua Water Purifiers! I would like a kitchen chimney installed. Please share the details and charges.')
+    body = (
+        prose('<h2>What a good installation needs</h2>'
+              + bullets([
+                  ('The right height:', 'about 65 to 75 cm (26 to 30 inches) above a gas stove. Lower, and heat can damage the chimney; '
+                   'higher, and it catches less smoke. Your chimney’s manual gives the exact figure.'),
+                  ('Centred over the stove,', 'and at least as wide as it, so smoke does not escape at the sides.'),
+                  ('A short duct to the outside,', 'the full size of the chimney’s outlet (often 6 inches, 150 mm), ideally under about '
+                   '3 metres (10 feet) long and with no more than two bends. Every extra metre and bend cuts suction.'),
+                  ('A cover on the outside end', 'to keep out rain, wind and birds.'),
+                  ('An earthed power socket', 'near the top of the chimney, high enough for the chimney’s cover to hide the cable, '
+                   'and away from the stove’s flame.'),
+              ])
+              + '<h2>The wall opening</h2>'
+              '<p>A ducted chimney needs a round opening of about 15 cm (6 inches) in an outside wall, usually high up near the ceiling '
+              'or above a window. In a concrete (RCC) wall the opening needs a core-cutting machine, so tell us your wall type when you send the photo. '
+              f'No outside wall near the stove? Read about <a href="{url("choose-kitchen-chimney")}">ducted and ductless chimneys</a>.</p>'
+              '<h2>Before the work starts</h2>'
+              '<p>Clear the counter and cover the stove, because drilling makes dust that can block the burners. '
+              'If you rent your house, ask the owner before a wall is drilled.</p>'
+              '<h2>Send us these details</h2>'
+              '<p>The width of your stove and how many burners it has, a photo of the wall above it, where the nearest outside wall or window is, '
+              'and the chimney model if you already have one. We confirm the installation charge and any extra duct pipe or fittings before the work.</p>'
+              + btn_row(btn('Ask about installation', install_wa, 'wa', 'chat'),
+                        btn('Choosing a chimney', url('choose-kitchen-chimney'), 'line', 'book')),
+              side=side_card(install_wa, 'Send a photo of the wall above your stove, and the stove’s width.'))
+        + related(links_except('/kitchen-chimney-installation', CHIMNEY_LINKS), band=True))
+    service_page('kitchen-chimney-installation', 'Kitchen chimney installation.',
+                 'Fitting a new chimney or replacing an old one? A chimney only pulls smoke well when its height and duct are right. '
+                 'Here is what a good installation needs, and what to send us so we can confirm the charges.',
+                 'కొత్త కిచెన్ చిమ్నీ ఇన్‌స్టాలేషన్ లేదా పాత చిమ్నీ స్థానంలో కొత్తది అమర్చడం గురించి మమ్మల్ని అడగండి. '
+                 'స్టవ్ వెడల్పు, గోడ ఫోటో వాట్సాప్ చేయండి.',
+                 body, FAQ_CHIMNEY_INSTALL, 'Kitchen Chimney Installation in Avancha',
+                 'Kitchen chimney installation in Avancha, Thimmajipet, Nagarkurnool: the right height, duct and power point, '
+                 f'with charges confirmed first. Call {SHOP["phone_display"]}.',
+                 'Chimney installation', active='chimneys', parent=CHIMNEY_PARENT)
+
+
+FAQ_CHIMNEY_CLEAN = [
+    ('How often should chimney filters be cleaned?',
+     'With daily Indian cooking, wash mesh filters about every two weeks and baffle filters every three to four weeks, sooner if you fry a lot. '
+     'Filterless chimneys have no filters to wash, but their oil cup must be emptied before it fills.'),
+    ('How often does a chimney need a full service?',
+     'For most homes, every 6 to 12 months, and sooner with daily deep frying. Some brands ask for a yearly service at their own '
+     'service centre to keep the warranty, so check yours.'),
+    ('Does an auto-clean chimney still need cleaning?',
+     'Yes. Auto-clean uses heat to loosen oil inside the chimney and drain it into the oil cup. You still empty the cup, wipe the hood '
+     'and wash any filters, and the chimney still needs an occasional full service.'),
+]
+
+
+def build_chimney_cleaning():
+    clean_wa = wa_text('Hello SR Aqua Water Purifiers! I would like my kitchen chimney cleaned and serviced. '
+                       'Please share the charges and when you can visit.')
+    body = (
+        prose('<h2>Signs your chimney needs cleaning</h2>'
+              + bullets([
+                  ('Smoke stays in the kitchen', 'even on high speed.'),
+                  ('Oil drips', 'from the filters or the edge of the hood.'),
+                  ('It is louder than before,', 'or the fan sounds rough.'),
+                  ('The hood and filters feel sticky,', 'or the filter-cleaning light is on.'),
+              ])
+              + '<h2>What you can do at home</h2>'
+              + bullets([
+                  ('Switch off at the wall socket first,', 'and never run the chimney with its filters out.'),
+                  ('Soak the filters', 'in hot water with dishwashing liquid and two or three spoons of baking soda, scrub gently, rinse '
+                   'and let them dry. Avoid wire brushes and caustic cleaners, which damage the metal.'),
+                  ('Empty the oil cup', 'of an auto-clean or filterless chimney before it reaches the line.'),
+                  ('Wipe the hood', 'with a soft cloth and mild soap. Never spray or pour water into the chimney: it can reach the wiring.'),
+              ])
+              + '<h2>What a full service usually covers</h2>'
+              '<p>A full service goes further than washing filters. It usually means taking out the filters and oil cup for a thorough '
+              'degreasing, cleaning inside the hood and the fan where it can be reached, checking the duct and its outside flap for oil '
+              'and blockages, and testing every speed and the lights. The motor, wiring and control board are best left to a technician.</p>'
+              '<p>Ask us what our service includes for your chimney, and the charge, before we come.</p>'
+              '<h2>Send us these details</h2>'
+              '<p>The chimney’s brand and model (on its label, bill or box), whether it has filters or is '
+              'filterless, a photo, and your village. We confirm the charge before we visit.</p>'
+              + btn_row(btn('Book a chimney cleaning', clean_wa, 'wa', 'chat'),
+                        btn('Call ' + SHOP['phone_display'], CALL, 'line', 'phone')),
+              side=side_card(clean_wa, 'Send your chimney’s brand and model, or a photo of the filters.'))
+        + related(links_except('/kitchen-chimney-cleaning', CHIMNEY_LINKS), band=True))
+    service_page('kitchen-chimney-cleaning', 'Kitchen chimney cleaning and service.',
+                 'Oil from daily cooking slowly clogs a chimney’s filters, fan and duct, so it pulls less smoke and gets louder. '
+                 'Here is what you can clean at home, and when to call us for a full service.',
+                 'కిచెన్ చిమ్నీ క్లీనింగ్, సర్వీస్ కోసం కాల్ లేదా వాట్సాప్ చేయండి. '
+                 'ఫిల్టర్లు ఎప్పుడు కడగాలి, పూర్తి సర్వీస్ ఎప్పుడు అవసరమో తెలుసుకోండి.',
+                 body, FAQ_CHIMNEY_CLEAN, 'Kitchen Chimney Cleaning & Service in Avancha',
+                 'Kitchen chimney cleaning and service in Avancha, Thimmajipet, Nagarkurnool: how often to wash filters, auto-clean care '
+                 f'and a full service. Call {SHOP["phone_display"]}.',
+                 'Chimney cleaning', active='chimneys', parent=CHIMNEY_PARENT)
+
+
+FAQ_CHIMNEY_REPAIR = [
+    ('Can you repair any brand of chimney?',
+     'Tell us the brand and model, and send a photo or a short video on WhatsApp. We will tell you whether we can repair it, '
+     'and what it may cost, before anyone visits.'),
+    ('My chimney is under warranty. Should I call you?',
+     'Call the brand’s service centre first. Many brands do not cover a chimney that someone else has opened or repaired. '
+     'Once the warranty has ended, or if the brand cannot help, call us.'),
+    ('Is it worth repairing an old chimney?',
+     'Often, yes. Many problems come down to oily filters, a loose part, a lamp or a switch. If the motor or control board has failed, '
+     'we tell you the repair cost first, so you can compare it with a new chimney before deciding.'),
+]
+
+
+def build_chimney_repair():
+    repair_wa = wa('Kitchen chimney repair', 'repair')
+    body = (
+        '<section class="section" id="request"><div class="wrap contact-grid"><div><h2>How to request a repair</h2><ol class="steps">'
+        '<li><b>Tell us the problem</b><p>Include the chimney’s brand, model and your village if you know them.</p></li>'
+        '<li><b>Send a photo or a short video</b><p>A video of the noise or the weak suction helps us understand the fault.</p></li>'
+        '<li><b>Confirm the visit</b><p>We discuss the visit charge and any parts needed before the visit.</p></li></ol>'
+        f'<div class="call-card"><p>Prefer to speak with us?</p>{phone_rows()}<p lang="te">చిమ్నీ సర్వీస్ కోసం మమ్మల్ని సంప్రదించండి</p></div></div>'
+        f'{contact_form(True, "Kitchen chimney service / repair")}</div></section>'
+        + prose('<h2>Common chimney problems</h2>'
+                '<p>What each problem often points to. We check before replacing any part.</p>'
+                + bullets([
+                    ('Weak suction, smoke stays in the kitchen.', 'Most often oily filters or a full oil cup. Otherwise a squashed or oily duct, '
+                     'too many bends, a stuck flap at the outside end, or oil built up on the fan.'),
+                    ('Loud noise, rattling or vibration.', 'A filter not sitting in its clips, loose screws, or a fan that is oily or out of balance.'),
+                    ('The motor hums but the fan does not turn.', 'Often a failed capacitor or motor winding.'),
+                    ('Oil dripping.', 'Filters full of oil, a full oil cup, or a chimney fitted too low over the stove.'),
+                    ('It does not switch on.', 'A dead socket, plug or fuse, or a fault in the wiring or the control board.'),
+                    ('Lights, buttons or touch panel not working.', 'A failed lamp, a worn switch or a control board fault. '
+                     'Grease on a touch panel can also make it act oddly.'),
+                    ('Auto-clean not working.', 'Usually the heating element or the control board.'),
+                    ('Smoke escapes at the sides.', 'The chimney may be narrower than the stove, or not centred over it.'),
+                ])
+                + '<h2>Before you call</h2>'
+                '<p>Switch off at the wall socket. Check the socket with another appliance. Wash the filters and empty the oil cup: '
+                'many suction and dripping problems end there. If you smell burning, stop using the chimney and call us.</p>'
+                + f'<p>Regular cleaning prevents many of these problems: see <a href="{url("kitchen-chimney-cleaning")}">chimney cleaning '
+                  'and service</a>. Ask us whether an annual maintenance plan (AMC) is available for your chimney.</p>',
+                side=side_card(repair_wa, 'Send a photo or a short video of the problem on WhatsApp. We confirm charges before any visit.'))
+        + related(links_except('/kitchen-chimney-repair', CHIMNEY_LINKS), band=True))
+    service_page('kitchen-chimney-repair', 'Kitchen chimney repair.',
+                 'Weak suction, a loud motor, oil dripping or a chimney that will not switch on? Tell us the brand, model and problem. '
+                 'We confirm the charges before arranging a visit in and around Avancha, Thimmajipet.',
+                 'చిమ్నీ పొగను సరిగా లాగకపోవడం, ఎక్కువ శబ్దం, నూనె కారడం, ఆన్ కాకపోవడం వంటి సమస్యలకు మమ్మల్ని సంప్రదించండి.',
+                 body, FAQ_CHIMNEY_REPAIR, 'Kitchen Chimney Repair in Avancha',
+                 'Kitchen chimney repair in Avancha, Thimmajipet, Nagarkurnool: weak suction, noise, oil dripping, auto-clean faults. '
+                 f'Charges confirmed first. Call {SHOP["phone_display"]}.',
+                 'Chimney repair', active='chimneys', parent=CHIMNEY_PARENT)
+
+
+FAQ_CHIMNEY_GUIDE = [
+    ('Is a filterless chimney better than one with baffle filters?',
+     'Neither is better for every kitchen. A baffle filter chimney is simple and sturdy, but its filters need washing every few weeks. '
+     'A filterless chimney has no filters to wash, but its oil cup needs emptying and it still needs an occasional full service. '
+     'Ask us which suits your cooking.'),
+    ('Is a ductless chimney good for Indian cooking?',
+     'Only when no duct is possible. With daily frying its charcoal filter clogs quickly, and it removes smoke and smell less well than '
+     'a chimney ducted to the outside. The charcoal filter also has to be replaced every 3 to 6 months.'),
+]
+
+
+def build_chimney_guide():
+    trail = [('Home', '/'), CHIMNEY_PARENT, ('Buying guide', url('choose-kitchen-chimney'))]
+    content = page_top(
+        'Which kitchen chimney do you need?',
+        'Choose by your stove, your kitchen and how you cook, not by the biggest number on the box. '
+        'Here is a simple way to decide, for homes that cook with plenty of oil, frying and tadka.',
+        'మీ స్టవ్‌కు, వంటగదికి ఏ కిచెన్ చిమ్నీ సరిపోతుందో తెలుసుకోండి: సైజు, సక్షన్, ఫిల్టర్ రకం.', trail) + prose(
+        '<h2>1. Size: match your stove</h2>'
+        '<p>The chimney should be at least as wide as your stove, so smoke does not escape at the sides. As a guide: 60 cm for a 2-burner stove, '
+        'or a 3-burner stove with the burners close together; 75 or 90 cm for a wider 3-burner stove; 90 cm for a 4-burner stove.</p>'
+        '<h2>2. Suction: enough for your kitchen</h2>'
+        '<p>Suction is given in m³/hr. A simple check: multiply your kitchen’s length, width and height in metres, then multiply by 10 to 15, '
+        'the number of times an hour the air should be changed during heavy cooking. A 3 × 3 × 3 m kitchen comes to about 270 to 400 m³/hr.</p>'
+        '<p>The figure on the box is measured without a duct, so a fitted chimney pulls less, especially with a long duct or several bends. '
+        'That is why chimneys rated about 1,000 to 1,200 m³/hr are a common choice for a typical Indian kitchen with daily frying. '
+        'Bigger is not always better: a very powerful chimney in a small kitchen is loud, and a loud chimney tends to get switched off.</p>'
+        '<h2>3. Filters</h2>'
+        + bullets([
+            ('Baffle filters:', 'curved metal plates that make the oily air change direction, so the oil drops out. '
+             'Sturdy and good with Indian cooking. Washed every few weeks.'),
+            ('Filterless (auto-clean):', 'no filters to wash. The fan throws oil into a removable oil cup, and auto-clean uses heat '
+             'to loosen oil inside. You empty the cup.'),
+            ('Mesh (cassette) filters:', 'layers of aluminium mesh that clog quickly with frying, so they need washing often.'),
+            ('Charcoal (carbon) filters:', 'used only in ductless chimneys, to absorb smell. They are replaced, not washed.'),
+        ])
+        + '<h2>4. Ducted or ductless</h2>'
+        '<p>A ducted chimney sends smoke, oil and heat outside through a pipe. A ductless chimney passes the air through a charcoal filter '
+        'and returns it to the kitchen. Ducted is the better choice wherever an outside wall or window is close to the stove.</p>'
+        '<h2>Before you buy, also ask about</h2>'
+        + bullets([
+            ('Installation:', 'where the duct will go out, a power socket near the top of the chimney, and any extra duct pipe.'),
+            ('Two warranties:', 'many brands cover the motor for longer than the rest of the chimney. '
+             'Some also ask for a yearly service at their own service centre.'),
+            ('Noise:', 'compare the noise figure (dB) if the box gives one.'),
+            ('Controls:', 'buttons are simple; touch and hand-wave controls look neat but need to be kept free of grease.'),
+            ('Service nearby.', 'Filters, oil cups and motors all need attention over the years.'),
+        ])
+        + f'<p>See <a href="{url("kitchen-chimney-installation")}">what a good chimney installation needs</a>. '
+          f'Then send us your stove’s width, a photo of the wall and how you cook, or see <a href="{url("chimneys")}">kitchen chimneys at our shop</a>.</p>',
+        side=side_card(CHIMNEY_WA, 'Send your stove’s width and a photo of the wall. We will suggest chimneys and prices.')) \
+        + related(links_except('/choose-kitchen-chimney', CHIMNEY_LINKS), band=True)
+    content += faq_section('Questions people ask', FAQ_CHIMNEY_GUIDE, 'తరచుగా అడిగే ప్రశ్నలు')
+    layout('choose-kitchen-chimney', 'Choosing a Kitchen Chimney: Size, Suction, Filters',
+           'How to choose a kitchen chimney for Indian cooking: the right size, how much suction, baffle or filterless, '
+           'ducted or ductless. From SR Aqua, Avancha.',
+           content, 'chimneys', extra_schema=[breadcrumb_schema(trail), faq_schema(FAQ_CHIMNEY_GUIDE)])
 
 
 def build_privacy():
@@ -1380,6 +1634,10 @@ def main():
     build_about()
     build_contact()
     build_chimneys()
+    build_chimney_installation()
+    build_chimney_cleaning()
+    build_chimney_repair()
+    build_chimney_guide()
     build_privacy()
     build_not_found()
     build_offline()
