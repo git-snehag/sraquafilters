@@ -440,3 +440,6 @@ input:focus,select:focus,textarea:focus{border-color:var(--primary)}
 /* Telugu headings and titles need taller lines than English ones. */
 :is(h1,h2,h3,b):lang(te){line-height:1.45;letter-spacing:0}
 .foot nav a[aria-current]{font-weight:700;text-decoration:underline;text-decoration-thickness:2px}
+/* Bottom bar hides while the page's own Call and WhatsApp buttons are in view (app.js). */
+.actionbar{transition:transform .28s ease,opacity .28s ease}
+.actionbar.is-tucked{transform:translateY(110%);opacity:0;pointer-events:none}

@@ -182,3 +182,24 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
   span.textContent = rest;
   span.before(b);
 })();
+
+// The bottom Call / WhatsApp bar on phones repeats the page's own big buttons, so it
+// stays out of the way while those buttons are on screen and slides in once they are not.
+(function quietActionBar() {
+  const bar = document.querySelector('.actionbar');
+  if (!bar || !('IntersectionObserver' in window)) return;
+  const groups = [...document.querySelectorAll('.hero-actions, .btn-row, .visit-actions')]
+    .filter(g => g.querySelector('a[href^="tel:"], a[href^="https://wa.me/"]:not([href^="https://wa.me/?"])'));
+  if (!groups.length) return;
+  const seen = new Set();
+  const set = hide => {
+    bar.classList.toggle('is-tucked', hide);
+    if (hide) { bar.setAttribute('aria-hidden', 'true'); bar.inert = true; }
+    else { bar.removeAttribute('aria-hidden'); bar.inert = false; }
+  };
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => e.isIntersecting ? seen.add(e.target) : seen.delete(e.target));
+    set(seen.size > 0);
+  }, { rootMargin: '0px 0px -80px 0px' });
+  groups.forEach(g => io.observe(g));
+})();
