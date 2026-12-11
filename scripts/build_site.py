@@ -619,7 +619,8 @@ def layout(key, title, description, content, active='', extra_schema=(), indexab
     robots = '' if indexable else '<meta name="robots" content="noindex">'
     seo = (f'<link rel="canonical" href="{canonical}">{hreflang_links(key)}'
            f'<meta property="og:url" content="{canonical}">') if indexable else ''
-    hours = ''.join(f'<p>{esc(label)}: {esc(times)}</p>' for label, times in hours_rows())
+    hours = ''.join(f'<p class="foot-hours"><span>{esc(label)}</span><b>{esc(times)}</b></p>' for label, times in hours_rows())
+    hours = f'<h2>Opening hours</h2>{hours}' if hours else ''
     page = f'''<!doctype html>
 <html lang="{'te' if te else 'en'}">
 <head>
@@ -664,7 +665,7 @@ def layout(key, title, description, content, active='', extra_schema=(), indexab
 <footer class="site-footer" lang="en"><div class="wrap">
 <div class="foot">
 <div><p class="name">{SHOP['name']}</p><p lang="te">{SHOP['name_te']}</p>
-<p>Water purifier and kitchen chimney sales, filter change and repair, for village and town homes around Avancha.</p>
+<p>Water purifiers and kitchen chimneys: sales, installation, filter change and repair for homes in Avancha and nearby villages.</p>
 <p lang="te">అన్ని రకముల వాటర్ ఫిల్టర్లు, చిమ్నీలు అమ్మబడును, రిపేర్ చేయబడును.</p></div>
 <div class="foot-links">
 <div><h2>Water purifiers</h2><nav aria-label="Water purifiers"><a href="{url('products')}">All purifier models</a><a href="{url('service')}">Repair & RO service</a><a href="{url('water-filter-replacement')}">Filter & membrane change</a><a href="{url('water-purifier-installation')}">Installation</a><a href="{url('choose-water-purifier')}">RO, UV or UF? Guide</a></nav></div>
@@ -672,7 +673,7 @@ def layout(key, title, description, content, active='', extra_schema=(), indexab
 <div><h2>SR Aqua</h2><nav aria-label="About SR Aqua"><a href="{url('about')}">About us</a><a href="{url('service-areas')}">Areas we serve</a><a href="{url('contact')}">Contact & shop details</a><a href="{url('te')}" lang="te" hreflang="te">తెలుగులో చదవండి</a></nav></div>
 </div>
 <div><h2>Call or WhatsApp</h2><nav aria-label="Phone numbers"><a href="{CALL}">{SHOP['phone_display']} <small>call and WhatsApp</small></a><a href="{CALL2}">{SHOP['phone2_display']} <small>second number</small></a><a href="{wa()}">Chat on WhatsApp</a><a href="{SHARE_WA}">Send our number to a friend</a></nav>
-<h2>Visit the shop</h2><p>{address_html()}</p>{hours}<nav aria-label="Directions"><a href="{DIRECTIONS_URL}" {TARGET_BLANK}>Get directions · <span lang="te">దారి చూడండి</span></a></nav></div>
+<h2>Visit the shop</h2><p>{address_html()}</p><nav aria-label="Directions"><a href="{DIRECTIONS_URL}" {TARGET_BLANK}>Get directions · <span lang="te">దారి చూడండి</span></a></nav>{hours}</div>
 </div>
 <div class="foot-base"><span>© <span id="year">2026</span> {SHOP['name']}</span><span>Proprietor: {SHOP['proprietor']}</span><a href="{url('privacy')}">Privacy</a></div>
 </div></footer>

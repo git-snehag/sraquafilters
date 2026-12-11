@@ -338,6 +338,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--primary)}
 .foot nav a{display:block;padding:9px 0;text-decoration:none}
 .foot nav a:hover{text-decoration:underline}
 .foot nav small{color:var(--deep-soft);font-size:14px}
+.foot-hours{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;max-width:340px}
+.foot-hours span{color:var(--deep-soft)}
+.foot-hours b{font-weight:600;white-space:nowrap}
 .foot-links{display:grid;grid-template-columns:1fr 1fr;gap:4px 20px}
 .foot-links>div:last-child{grid-column:1/-1}
 .foot-links>div:last-child nav{grid-template-columns:1fr 1fr;column-gap:20px}
