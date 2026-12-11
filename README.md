@@ -49,7 +49,6 @@ It is also an installable web app. On Android, Chrome offers "Install app" (or m
 
 These values are left empty or marked "OWNER" in `scripts/build_site.py`. Nothing is invented: an empty value is simply left out of the pages and of Google's data.
 
-- **Opening hours** (`SHOP['opening_hours']`): shown on the contact page and footer and sent to Google once filled in.
 - **Google Business Profile link** (`SHOP['google_business_url']`): create or claim the profile at business.google.com with the same name, phone and map pin, then paste its share link. The map links switch to it automatically.
 - **PIN code**: 509302 is India Post's PIN for Avancha. Please confirm.
 - **Villages and towns served** (`SHOP['area_served']`). Only places listed here are shown as "places we visit" and sent to Google. Nearby towns in `NEARBY` are shown as "call to check" until the owner confirms them.

@@ -49,7 +49,9 @@ SHOP = {
     # OWNER TODO: opening hours, for example
     # [('Monday to Saturday', ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], '09:00', '20:00'),
     #  ('Sunday', ['Sunday'], '10:00', '14:00')]
-    'opening_hours': None,
+    # Confirmed by the owner's side, December 2026.
+    'opening_hours': [('Monday to Saturday', ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], '09:00', '20:00'),
+                      ('Sunday', ['Sunday'], '10:00', '14:00')],
     # OWNER TODO: add the villages and towns the shop really visits for installation
     # and repair. Only places listed here are shown as "we visit" and sent to Google.
     'area_served': ['Avancha'],
