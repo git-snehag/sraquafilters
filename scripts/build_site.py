@@ -594,6 +594,57 @@ UI = {
 }
 
 
+HOURS_TE = {'Monday to Saturday': 'సోమవారం నుండి శనివారం', 'Sunday': 'ఆదివారం'}
+
+
+def footer_html(te=False, active=''):
+    """The footer on every page: shop, links in three groups, phones, visit and hours. Telugu on the Telugu page."""
+    def link(target, text, attrs=''):
+        cur = ' aria-current="page"' if target == active else ''
+        return f'<a href="{url(target)}"{cur}{attrs}>{esc(text)}</a>'
+
+    def group(title, label, links):
+        return f'<div><h2>{esc(title)}</h2><nav aria-label="{esc(label)}">{"".join(links)}</nav></div>'
+
+    rows = hours_rows()
+    if te:
+        hours = ''.join(f'<p class="foot-hours"><span>{esc(HOURS_TE.get(lbl, lbl))}</span><b lang="en">{esc(t)}</b></p>' for lbl, t in rows)
+        hours = f'<h2>పని వేళలు</h2>{hours}' if hours else ''
+        pin = f' {SHOP["postal_code"]}' if SHOP['postal_code'] else ''
+        return f'''<footer class="site-footer"><div class="wrap">
+<div class="foot">
+<div><p class="name">{SHOP['name_te']}</p><p lang="en">{SHOP['name']}</p>
+<p>వాటర్ ప్యూరిఫైయర్లు, కిచెన్ చిమ్నీలు: అవంచ మరియు చుట్టుపక్కల గ్రామాల ఇళ్లకు అమ్మకం, ఇన్‌స్టాలేషన్, ఫిల్టర్ మార్పు, రిపేర్.</p>
+<p>అన్ని రకముల వాటర్ ఫిల్టర్లు, చిమ్నీలు అమ్మబడును, రిపేర్ చేయబడును.</p></div>
+<div class="foot-links">
+{group('వాటర్ ప్యూరిఫైయర్లు', 'వాటర్ ప్యూరిఫైయర్లు', [link('products', 'అన్ని మోడల్స్'), link('service', 'రిపేర్ & ఆర్‌ఓ సర్వీస్'), link('water-filter-replacement', 'ఫిల్టర్ & మెంబ్రేన్ మార్పు'), link('water-purifier-installation', 'ఇన్‌స్టాలేషన్'), link('choose-water-purifier', 'ఆర్‌ఓ, యూవీ లేదా యూఎఫ్? గైడ్')])}
+{group('కిచెన్ చిమ్నీలు', 'కిచెన్ చిమ్నీలు', [link('chimneys', 'చిమ్నీ షాప్'), link('kitchen-chimney-installation', 'ఇన్‌స్టాలేషన్'), link('kitchen-chimney-cleaning', 'క్లీనింగ్ & సర్వీస్'), link('kitchen-chimney-repair', 'రిపేర్'), link('choose-kitchen-chimney', 'కొనుగోలు గైడ్')])}
+{group('ఎస్.ఆర్ ఆక్వా', 'ఎస్.ఆర్ ఆక్వా గురించి', [link('about', 'మా గురించి'), link('service-areas', 'మేము సేవలందించే ప్రాంతాలు'), link('contact', 'సంప్రదింపు & షాప్ వివరాలు'), link('index', 'Read in English', ' lang="en" hreflang="en"')])}
+</div>
+<div><h2>కాల్ లేదా వాట్సాప్</h2><nav aria-label="ఫోన్ నంబర్లు"><a href="{CALL}">{SHOP['phone_display']} <small>కాల్ & వాట్సాప్</small></a><a href="{CALL2}">{SHOP['phone2_display']} <small>రెండవ నంబర్</small></a><a href="{esc(TE_WA)}">వాట్సాప్‌లో మాట్లాడండి</a><a href="{SHARE_WA}">మా నంబర్‌ను స్నేహితులకు పంపండి</a></nav></div>
+<div><h2>షాప్‌కి రండి</h2><p>అవంచ గ్రామం, తిమ్మాజిపేట మండలం<br>నాగర్‌కర్నూల్ జిల్లా, తెలంగాణ{pin}</p><nav aria-label="దారి"><a href="{DIRECTIONS_URL}" {TARGET_BLANK}>దారి చూడండి · <span lang="en">Get directions</span></a></nav>{hours}</div>
+</div>
+<div class="foot-base"><span>© <span id="year">2026</span> {SHOP['name_te']}</span><span>యజమాని: {SHOP['proprietor_te']}</span><a href="{url('privacy')}">ప్రైవసీ <span lang="en">(Privacy)</span></a></div>
+</div></footer>'''
+    hours = ''.join(f'<p class="foot-hours"><span>{esc(lbl)}</span><b>{esc(t)}</b></p>' for lbl, t in rows)
+    hours = f'<h2>Opening hours</h2>{hours}' if hours else ''
+    return f'''<footer class="site-footer" lang="en"><div class="wrap">
+<div class="foot">
+<div><p class="name">{SHOP['name']}</p><p lang="te">{SHOP['name_te']}</p>
+<p>Water purifiers and kitchen chimneys: sales, installation, filter change and repair for homes in Avancha and nearby villages.</p>
+<p lang="te">అన్ని రకముల వాటర్ ఫిల్టర్లు, చిమ్నీలు అమ్మబడును, రిపేర్ చేయబడును.</p></div>
+<div class="foot-links">
+{group('Water purifiers', 'Water purifiers', [link('products', 'All purifier models'), link('service', 'Repair & RO service'), link('water-filter-replacement', 'Filter & membrane change'), link('water-purifier-installation', 'Installation'), link('choose-water-purifier', 'RO, UV or UF? Guide')])}
+{group('Kitchen chimneys', 'Kitchen chimneys', [link('chimneys', 'Chimney shop'), link('kitchen-chimney-installation', 'Installation'), link('kitchen-chimney-cleaning', 'Cleaning & service'), link('kitchen-chimney-repair', 'Repair'), link('choose-kitchen-chimney', 'Buying guide')])}
+{group('SR Aqua', 'About SR Aqua', [link('about', 'About us'), link('service-areas', 'Areas we serve'), link('contact', 'Contact & shop details'), link('te', 'తెలుగులో చదవండి', ' lang="te" hreflang="te"')])}
+</div>
+<div><h2>Call or WhatsApp</h2><nav aria-label="Phone numbers"><a href="{CALL}">{SHOP['phone_display']} <small>call and WhatsApp</small></a><a href="{CALL2}">{SHOP['phone2_display']} <small>second number</small></a><a href="{wa()}">Chat on WhatsApp</a><a href="{SHARE_WA}">Send our number to a friend</a></nav></div>
+<div><h2>Visit the shop</h2><p>{address_html()}</p><nav aria-label="Directions"><a href="{DIRECTIONS_URL}" {TARGET_BLANK}>Get directions · <span lang="te">దారి చూడండి</span></a></nav>{hours}</div>
+</div>
+<div class="foot-base"><span>© <span id="year">2026</span> {SHOP['name']}</span><span>Proprietor: {SHOP['proprietor']}</span><a href="{url('privacy')}">Privacy</a></div>
+</div></footer>'''
+
+
 def layout(key, title, description, content, active='', extra_schema=(), indexable=True, lang='en'):
     page_title = full_title(title)
     canonical = f'{BASE}{url(key)}'
@@ -619,8 +670,6 @@ def layout(key, title, description, content, active='', extra_schema=(), indexab
     robots = '' if indexable else '<meta name="robots" content="noindex">'
     seo = (f'<link rel="canonical" href="{canonical}">{hreflang_links(key)}'
            f'<meta property="og:url" content="{canonical}">') if indexable else ''
-    hours = ''.join(f'<p class="foot-hours"><span>{esc(label)}</span><b>{esc(times)}</b></p>' for label, times in hours_rows())
-    hours = f'<h2>Opening hours</h2>{hours}' if hours else ''
     page = f'''<!doctype html>
 <html lang="{'te' if te else 'en'}">
 <head>
@@ -662,21 +711,7 @@ def layout(key, title, description, content, active='', extra_schema=(), indexab
 <details class="menu"><summary>{ic('menu')}{ui['menu']}</summary><nav aria-label="Main">{menu}</nav></details>
 </div></header>
 <main id="main">{content}</main>
-<footer class="site-footer" lang="en"><div class="wrap">
-<div class="foot">
-<div><p class="name">{SHOP['name']}</p><p lang="te">{SHOP['name_te']}</p>
-<p>Water purifiers and kitchen chimneys: sales, installation, filter change and repair for homes in Avancha and nearby villages.</p>
-<p lang="te">అన్ని రకముల వాటర్ ఫిల్టర్లు, చిమ్నీలు అమ్మబడును, రిపేర్ చేయబడును.</p></div>
-<div class="foot-links">
-<div><h2>Water purifiers</h2><nav aria-label="Water purifiers"><a href="{url('products')}">All purifier models</a><a href="{url('service')}">Repair & RO service</a><a href="{url('water-filter-replacement')}">Filter & membrane change</a><a href="{url('water-purifier-installation')}">Installation</a><a href="{url('choose-water-purifier')}">RO, UV or UF? Guide</a></nav></div>
-<div><h2>Kitchen chimneys</h2><nav aria-label="Kitchen chimneys"><a href="{url('chimneys')}">Chimney shop</a><a href="{url('kitchen-chimney-installation')}">Installation</a><a href="{url('kitchen-chimney-cleaning')}">Cleaning & service</a><a href="{url('kitchen-chimney-repair')}">Repair</a><a href="{url('choose-kitchen-chimney')}">Buying guide</a></nav></div>
-<div><h2>SR Aqua</h2><nav aria-label="About SR Aqua"><a href="{url('about')}">About us</a><a href="{url('service-areas')}">Areas we serve</a><a href="{url('contact')}">Contact & shop details</a><a href="{url('te')}" lang="te" hreflang="te">తెలుగులో చదవండి</a></nav></div>
-</div>
-<div><h2>Call or WhatsApp</h2><nav aria-label="Phone numbers"><a href="{CALL}">{SHOP['phone_display']} <small>call and WhatsApp</small></a><a href="{CALL2}">{SHOP['phone2_display']} <small>second number</small></a><a href="{wa()}">Chat on WhatsApp</a><a href="{SHARE_WA}">Send our number to a friend</a></nav></div>
-<div><h2>Visit the shop</h2><p>{address_html()}</p><nav aria-label="Directions"><a href="{DIRECTIONS_URL}" {TARGET_BLANK}>Get directions · <span lang="te">దారి చూడండి</span></a></nav>{hours}</div>
-</div>
-<div class="foot-base"><span>© <span id="year">2026</span> {SHOP['name']}</span><span>Proprietor: {SHOP['proprietor']}</span><a href="{url('privacy')}">Privacy</a></div>
-</div></footer>
+{footer_html(te, key)}
 <nav class="actionbar" aria-label="{'త్వరిత సంప్రదింపు' if te else 'Quick contact'}"><a class="btn btn-primary" href="{CALL}">{ic('phone')}{ui['call_now']}</a><a class="btn btn-wa" href="{esc(whatsapp)}">{ic('chat')}{ui['whatsapp']}</a></nav>
 </body>
 </html>
@@ -857,7 +892,7 @@ def build_home():
           f'{phone_rows()}</div></div></div></section>'
         + f'<section class="section"><div class="wrap">{visit_block()}</div></section>'
         + faq_section('Before you choose', FAQ_BUYING, 'కొనే ముందు తెలుసుకోండి'))
-    layout('index', 'Water Purifiers & RO Service in Avancha, Nagarkurnool',
+    layout('index', 'RO Water Purifiers & Chimneys in Avancha, Nagarkurnool',
            'Water purifier sales, RO repair, filter change and kitchen chimneys in Avancha, Thimmajipet, Nagarkurnool, Telangana. '
            f'Call or WhatsApp {SHOP["phone_display"]} for prices.',
            home, 'index', extra_schema=[website_schema(), faq_schema(FAQ_BUYING)])
@@ -926,7 +961,7 @@ def build_product(model):
     schema = [breadcrumb_schema(trail)] + ([product_schema(model)] if model['specs'].get('price_from') else [])
     layout(f'products/{slug}', f'{name} Water Purifier, Price on Request, Avancha',
            f'{name} water purifier ({finish.lower()} finish) at SR Aqua, Avancha, Nagarkurnool. '
-           f'Ask the price, specs, warranty and installation on WhatsApp or call {SHOP["phone_display"]}.',
+           f'Ask price, specs and installation on WhatsApp or call {SHOP["phone_display"]}.',
            content, 'products', extra_schema=schema)
 
 
@@ -1147,8 +1182,8 @@ def build_installation():
                  'Buying a purifier, or moving one to a new house? Here is what a good installation needs, and what to send us so we can confirm the charges.',
                  'కొత్త వాటర్ ప్యూరిఫైయర్ ఇన్‌స్టాలేషన్, ఇల్లు మారినప్పుడు తీసి మళ్లీ అమర్చడం గురించి మమ్మల్ని అడగండి.',
                  body, FAQ_INSTALL, 'Water Purifier Installation in Avancha',
-                 'Water purifier installation in Avancha, Thimmajipet, Nagarkurnool: what your kitchen needs, moving house, and charges confirmed '
-                 f'with your quotation. Call {SHOP["phone_display"]}.', 'Installation', active='products')
+                 'Water purifier installation in Avancha, Thimmajipet, Nagarkurnool: what your kitchen needs, moving house, and charges '
+                 f'confirmed first. Call {SHOP["phone_display"]}.', 'Installation', active='products')
 
 
 def build_guide():
@@ -1213,7 +1248,7 @@ def build_areas():
         + related(links_except('/service-areas'), 'Our services', band=True)
     layout('service-areas', 'Water Purifier Service Areas: Avancha, Nagarkurnool',
            'SR Aqua, Avancha (Thimmajipet mandal): water purifier sales and RO service near Jadcherla, Nagarkurnool, '
-           'Mahabubnagar and Kalwakurthy. Call to check your village.',
+           'Mahabubnagar and Kalwakurthy. Call to check.',
            content, 'contact', extra_schema=[breadcrumb_schema(trail)])
 
 
