@@ -56,7 +56,11 @@ class Page(HTMLParser):
             return
         if u.scheme or u.netloc:
             if u.netloc == 'wa.me':
-                if u.path != f'/{WHATSAPP}':
+                if u.path in ('', '/'):
+                    # Share link: opens the customer's contact picker; it must carry the site address.
+                    if 'sraquafilters.com' not in parse_qs(u.query).get('text', [''])[0]:
+                        self.error(f'WhatsApp share link without the site address: {value}')
+                elif u.path != f'/{WHATSAPP}':
                     self.error(f'WhatsApp link to wrong number: {value}')
                 if not parse_qs(u.query).get('text', [''])[0]:
                     self.error(f'WhatsApp link without a message: {value}')

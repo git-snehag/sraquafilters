@@ -207,6 +207,12 @@ def wa_text(message):
 
 
 TARGET_BLANK = 'target="_blank" rel="noopener noreferrer"'
+# Lets a customer forward the shop's details to a friend or family group. wa.me
+# with no number opens WhatsApp's own contact picker, so nothing is sent to the shop.
+SHARE_WA = 'https://wa.me/?text=' + quote(
+    f"{SHOP['name']}, {SHOP['village']}: water purifier and kitchen chimney sales, filter change and repair. "
+    f"Call or WhatsApp {SHOP['phone_display']}. {BASE}/\n"
+    f"{SHOP['name_te']}: వాటర్ ఫిల్టర్లు, చిమ్నీలు అమ్మకం, రిపేర్. కాల్ / వాట్సాప్ {SHOP['phone_display']}.")
 CHIMNEY_WA = wa_text('Hello SR Aqua Water Purifiers! I am interested in a kitchen chimney. '
                      'Please share available models, pricing, and installation details.')
 HOURS_WA = wa_text('Hello SR Aqua Water Purifiers! I would like to visit your shop. Please share your opening hours.')
@@ -659,7 +665,7 @@ def layout(key, title, description, content, active='', extra_schema=(), indexab
 <p>Water purifier and kitchen chimney sales, filter change and repair, for village and town homes around Avancha.</p>
 <p lang="te">అన్ని రకముల వాటర్ ఫిల్టర్లు, చిమ్నీలు అమ్మబడును, రిపేర్ చేయబడును.</p></div>
 <div><h2>Explore</h2><nav aria-label="Explore"><a href="{url('products')}">Water purifiers</a><a href="{url('service')}">Purifier repair & RO service</a><a href="{url('water-filter-replacement')}">Filter & membrane change</a><a href="{url('water-purifier-installation')}">Purifier installation</a><a href="{url('choose-water-purifier')}">RO, UV or UF? Buying guide</a><a href="{url('chimneys')}">Kitchen chimneys</a><a href="{url('kitchen-chimney-installation')}">Chimney installation</a><a href="{url('kitchen-chimney-cleaning')}">Chimney cleaning & service</a><a href="{url('kitchen-chimney-repair')}">Chimney repair</a><a href="{url('choose-kitchen-chimney')}">Chimney buying guide</a><a href="{url('service-areas')}">Areas we serve</a><a href="{url('about')}">About SR Aqua</a><a href="{url('te')}" lang="te" hreflang="te">తెలుగులో చదవండి</a></nav></div>
-<div><h2>Call or WhatsApp</h2><nav aria-label="Phone numbers"><a href="{CALL}">{SHOP['phone_display']} (call and WhatsApp)</a><a href="{CALL2}">{SHOP['phone2_display']}</a><a href="{wa()}">Chat on WhatsApp</a></nav>
+<div><h2>Call or WhatsApp</h2><nav aria-label="Phone numbers"><a href="{CALL}">{SHOP['phone_display']} (call and WhatsApp)</a><a href="{CALL2}">{SHOP['phone2_display']}</a><a href="{wa()}">Chat on WhatsApp</a><a href="{SHARE_WA}">Send our number to a friend</a></nav>
 <h2>Visit the shop</h2><p>{address_html()}</p>{hours}<nav aria-label="Shop details"><a href="{url('contact')}">Shop details</a><a href="{DIRECTIONS_URL}" {TARGET_BLANK}>Get directions · <span lang="te">దారి చూడండి</span></a></nav></div>
 </div>
 <div class="foot-base"><span>© <span id="year">2026</span> {SHOP['name']}</span><span>Proprietor: {SHOP['proprietor']}</span><a href="{url('privacy')}">Privacy</a></div>
