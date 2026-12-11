@@ -672,8 +672,8 @@ def layout(key, title, description, content, active='', extra_schema=(), indexab
 <div><h2>Kitchen chimneys</h2><nav aria-label="Kitchen chimneys"><a href="{url('chimneys')}">Chimney shop</a><a href="{url('kitchen-chimney-installation')}">Installation</a><a href="{url('kitchen-chimney-cleaning')}">Cleaning & service</a><a href="{url('kitchen-chimney-repair')}">Repair</a><a href="{url('choose-kitchen-chimney')}">Buying guide</a></nav></div>
 <div><h2>SR Aqua</h2><nav aria-label="About SR Aqua"><a href="{url('about')}">About us</a><a href="{url('service-areas')}">Areas we serve</a><a href="{url('contact')}">Contact & shop details</a><a href="{url('te')}" lang="te" hreflang="te">తెలుగులో చదవండి</a></nav></div>
 </div>
-<div><h2>Call or WhatsApp</h2><nav aria-label="Phone numbers"><a href="{CALL}">{SHOP['phone_display']} <small>call and WhatsApp</small></a><a href="{CALL2}">{SHOP['phone2_display']} <small>second number</small></a><a href="{wa()}">Chat on WhatsApp</a><a href="{SHARE_WA}">Send our number to a friend</a></nav>
-<h2>Visit the shop</h2><p>{address_html()}</p><nav aria-label="Directions"><a href="{DIRECTIONS_URL}" {TARGET_BLANK}>Get directions · <span lang="te">దారి చూడండి</span></a></nav>{hours}</div>
+<div><h2>Call or WhatsApp</h2><nav aria-label="Phone numbers"><a href="{CALL}">{SHOP['phone_display']} <small>call and WhatsApp</small></a><a href="{CALL2}">{SHOP['phone2_display']} <small>second number</small></a><a href="{wa()}">Chat on WhatsApp</a><a href="{SHARE_WA}">Send our number to a friend</a></nav></div>
+<div><h2>Visit the shop</h2><p>{address_html()}</p><nav aria-label="Directions"><a href="{DIRECTIONS_URL}" {TARGET_BLANK}>Get directions · <span lang="te">దారి చూడండి</span></a></nav>{hours}</div>
 </div>
 <div class="foot-base"><span>© <span id="year">2026</span> {SHOP['name']}</span><span>Proprietor: {SHOP['proprietor']}</span><a href="{url('privacy')}">Privacy</a></div>
 </div></footer>
