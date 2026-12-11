@@ -145,3 +145,40 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
   });
 }
+
+// Home page: show whether the shop is open now, by the time in India (UTC+5:30).
+(function openNow() {
+  const el = document.querySelector('.open-now[data-hours]');
+  if (!el) return;
+  let hours;
+  try { hours = JSON.parse(el.dataset.hours); } catch (e) { return; }
+  const te = el.dataset.lang === 'te';
+  const ist = new Date(Date.now() + 330 * 60000);
+  const day = ist.getUTCDay(), mins = ist.getUTCHours() * 60 + ist.getUTCMinutes();
+  const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+  const label = t => { const [h, m] = t.split(':').map(Number); return `${(h % 12) || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
+  const names = te ? ['ఆదివారం', 'సోమవారం', 'మంగళవారం', 'బుధవారం', 'గురువారం', 'శుక్రవారం', 'శనివారం']
+    : ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const today = hours.find(h => h[0] === day);
+  const span = el.querySelector('span');
+  const b = document.createElement('b');
+  let rest;
+  if (today && mins >= toMin(today[1]) && mins < toMin(today[2])) {
+    el.classList.add('is-open');
+    b.textContent = te ? 'ఇప్పుడు తెరిచి ఉంది' : 'Open now';
+    rest = te ? ` · ${label(today[2])} వరకు` : ` · closes ${label(today[2])}`;
+  } else {
+    let next = null;
+    for (let i = 0; i < 8 && !next; i++) {
+      const d = (day + i) % 7, h = hours.find(x => x[0] === d);
+      if (h && (i > 0 || mins < toMin(h[1]))) next = [i, d, h[1]];
+    }
+    if (!next) return;
+    el.classList.add('is-closed');
+    b.textContent = te ? 'ఇప్పుడు మూసి ఉంది' : 'Closed now';
+    const when = next[0] === 0 ? (te ? 'ఈరోజు' : 'today') : next[0] === 1 ? (te ? 'రేపు' : 'tomorrow') : names[next[1]];
+    rest = te ? ` · ${when} ${label(next[2])}కి తెరుస్తాం` : ` · opens ${when} at ${label(next[2])}`;
+  }
+  span.textContent = rest;
+  span.before(b);
+})();

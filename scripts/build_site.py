@@ -764,6 +764,17 @@ def helper_form():
 # ---------------------------------------------------------------------------
 # Pages
 # ---------------------------------------------------------------------------
+def open_now(te=False):
+    """Opening hours under the hero buttons. app.js swaps in 'Open now' or 'Closed now' using India time."""
+    if not SHOP['opening_hours']:
+        return ''
+    day_index = {d: i for i, d in enumerate(['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'])}
+    data = [[day_index[d], opens, closes] for _label, days, opens, closes in SHOP['opening_hours'] for d in days]
+    text = ' · '.join(f'{label} {times}' for label, times in hours_rows())
+    return (f'<p class="open-now" data-hours="{esc(json.dumps(data))}" data-lang="{"te" if te else "en"}"'
+            f'{" lang=\"en\"" if te else ""}>{ic("clock")}<span>{esc(text)}</span></p>')
+
+
 def hero(te=False):
     """The home page's opening: who and where, Call and WhatsApp, and three real purifiers from the shop."""
     shelf_models = [m for m in MODELS if m['slug'] in HERO_MODELS] or MODELS[:3]
@@ -779,11 +790,13 @@ def hero(te=False):
                 'రిపేర్ మరియు కిచెన్ చిమ్నీల కోసం కాల్ లేదా వాట్సాప్ చేయండి.')
         second = ''
         call, chat, chat_note, whatsapp = 'కాల్ చేయండి', 'వాట్సాప్', 'ధర అడగండి', TE_WA
+        points = [f'షాప్‌లో {len(MODELS)} మోడల్స్', 'ఫిల్టర్ మార్పు & రిపేర్', 'ఇంటి వద్ద ఇన్‌స్టాలేషన్', 'తెలుగు & ఇంగ్లీష్'] 
     else:
         place = 'Avancha, Thimmajipet, Nagarkurnool'
-        h1 = 'Water purifiers and kitchen chimneys. Sales and repair in Avancha.'
-        lead = (f'Buy a new purifier, change filters or get a repair. Call or WhatsApp {SHOP["proprietor"]} '
-                'at our Avancha shop.')
+        h1 = 'Water purifiers and kitchen chimneys in Avancha'
+        lead = (f'Sales, installation, filter change and repair. Call or WhatsApp {SHOP["proprietor"]} '
+                'at the shop.')
+        points = [f'{len(MODELS)} models in the shop', 'Filter change & RO repair', 'Installation at home', 'Telugu & English']
         second = '<p class="te" lang="te">అన్ని రకముల వాటర్ ఫిల్టర్లు, చిమ్నీలు అమ్మబడును, రిపేర్ చేయబడును.</p>'
         call, chat, chat_note, whatsapp = 'Call', 'WhatsApp', 'Ask a price', wa()
     return (f'<section class="hero"><span class="corner" aria-hidden="true"></span><div class="wrap hero-grid"><div class="hero-copy">'
@@ -791,7 +804,9 @@ def hero(te=False):
             '<div class="hero-actions">'
             f'<a class="btn btn-primary btn-stack" href="{CALL}"><span>{ic("phone")}{call}</span><small>{SHOP["phone_display"]}</small></a>'
             f'<a class="btn btn-wa btn-stack" href="{esc(whatsapp)}"><span>{ic("chat")}{chat}</span><small>{chat_note}</small></a>'
-            '</div></div>'
+            '</div>' + open_now(te)
+            + '<ul class="hero-points">' + ''.join(f'<li>{ic("check")}<span>{esc(x)}</span></li>' for x in points) + '</ul>'
+            '</div>'
             '<div class="shelf-zone"><span class="bubble-zone" aria-hidden="true"><span class="bubbles"></span></span>'
             f'<div class="shelf">{shelf}</div></div></div>'
             '<svg class="wave" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true" focusable="false">'
