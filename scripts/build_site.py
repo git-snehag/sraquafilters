@@ -790,13 +790,13 @@ def hero(te=False):
                 'రిపేర్ మరియు కిచెన్ చిమ్నీల కోసం కాల్ లేదా వాట్సాప్ చేయండి.')
         second = ''
         call, chat, chat_note, whatsapp = 'కాల్ చేయండి', 'వాట్సాప్', 'ధర అడగండి', TE_WA
-        points = [f'షాప్‌లో {len(MODELS)} మోడల్స్', 'ఫిల్టర్ మార్పు & రిపేర్', 'ఇంటి వద్ద ఇన్‌స్టాలేషన్', 'తెలుగు & ఇంగ్లీష్'] 
+        points = ['వాట్సాప్‌లో ధర అడగండి', 'ఫిల్టర్ మార్పు & రిపేర్', 'ఇంటి వద్ద ఇన్‌స్టాలేషన్', 'తెలుగు & ఇంగ్లీష్'] 
     else:
         place = 'Avancha, Thimmajipet, Nagarkurnool'
         h1 = 'Water purifiers and kitchen chimneys in Avancha'
         lead = (f'Sales, installation, filter change and repair. Call or WhatsApp {SHOP["proprietor"]} '
                 'at the shop.')
-        points = [f'{len(MODELS)} models in the shop', 'Filter change & RO repair', 'Installation at home', 'Telugu & English']
+        points = ['Ask prices on WhatsApp', 'Filter change & RO repair', 'Installation at home', 'Telugu & English']
         second = '<p class="te" lang="te">అన్ని రకముల వాటర్ ఫిల్టర్లు, చిమ్నీలు అమ్మబడును, రిపేర్ చేయబడును.</p>'
         call, chat, chat_note, whatsapp = 'Call', 'WhatsApp', 'Ask a price', wa()
     return (f'<section class="hero"><span class="corner" aria-hidden="true"></span><div class="wrap hero-grid"><div class="hero-copy">'

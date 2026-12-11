@@ -166,7 +166,7 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
   if (today && mins >= toMin(today[1]) && mins < toMin(today[2])) {
     el.classList.add('is-open');
     b.textContent = te ? 'ఇప్పుడు తెరిచి ఉంది' : 'Open now';
-    rest = te ? ` · ${label(today[2])} వరకు` : ` · closes ${label(today[2])}`;
+    rest = te ? `· ${label(today[2])} వరకు` : `· closes ${label(today[2])}`;
   } else {
     let next = null;
     for (let i = 0; i < 8 && !next; i++) {
@@ -177,7 +177,7 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
     el.classList.add('is-closed');
     b.textContent = te ? 'ఇప్పుడు మూసి ఉంది' : 'Closed now';
     const when = next[0] === 0 ? (te ? 'ఈరోజు' : 'today') : next[0] === 1 ? (te ? 'రేపు' : 'tomorrow') : names[next[1]];
-    rest = te ? ` · ${when} ${label(next[2])}కి తెరుస్తాం` : ` · opens ${when} at ${label(next[2])}`;
+    rest = te ? `· ${when} ${label(next[2])}కి తెరుస్తాం` : `· opens ${when} at ${label(next[2])}`;
   }
   span.textContent = rest;
   span.before(b);
