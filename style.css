@@ -345,12 +345,12 @@ input:focus,select:focus,textarea:focus{border-color:var(--primary)}
 .foot nav{display:grid}
 .foot nav a{display:block;padding:9px 0;text-decoration:none}
 .foot nav a:hover{text-decoration:underline}
-.foot nav small{color:var(--deep-soft);font-size:14px}
+.foot nav small{display:block;margin-top:1px;color:var(--deep-soft);font-size:14px}
 .foot-hours{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;max-width:340px}
 .foot-hours span{color:var(--deep-soft)}
 .foot-hours b{font-weight:600;white-space:nowrap}
 .foot-links{display:grid;grid-template-columns:1fr 1fr;gap:4px 20px}
-.foot-links>div:last-child{grid-column:1/-1}
+.foot-links>div:last-child{grid-column:1/-1;margin-top:12px}
 .foot-links>div:last-child nav{grid-template-columns:1fr 1fr;column-gap:20px}
 .foot-base{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:26px;padding-top:16px;border-top:1px solid rgba(255,255,255,.16);color:var(--deep-soft);font-size:14px}
 
@@ -377,7 +377,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--primary)}
   .foot{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 40px}
   .foot>div:nth-child(-n+2){grid-column:1/-1}
   .foot-links{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .foot-links>div:last-child{grid-column:auto}
+  .foot-links>div:last-child{grid-column:auto;margin-top:0}
   .foot-links>div:last-child nav{grid-template-columns:1fr}
   .needs{grid-template-columns:repeat(4,minmax(0,1fr))}
   .cards{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -426,7 +426,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--primary)}
   .gallery{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:32px;align-items:center}
 }
 @media (min-width:1100px){
-  .foot{grid-template-columns:1fr 2.6fr 1fr 1fr}
+  .foot{grid-template-columns:1.3fr 2.6fr 1fr 1.15fr}
   .foot>div:nth-child(-n+2){grid-column:auto}
   .desk-nav{display:flex;gap:2px}
   .desk-nav a{padding:10px 12px;border-radius:12px;color:var(--ink);font-size:16px;font-weight:600;text-decoration:none;white-space:nowrap}
